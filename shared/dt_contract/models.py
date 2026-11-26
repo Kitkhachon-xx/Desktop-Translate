@@ -54,3 +54,7 @@ class Glossary(BaseModel):
     id: str
     name: str
     terms: dict[str, str]
+
+
+class Health(BaseModel):
+    ok: bool

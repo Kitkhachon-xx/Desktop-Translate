@@ -9,6 +9,7 @@ from fastapi import FastAPI
 
 from dt_contract.models import (
     Glossary,
+    Health,
     OcrRequest,
     OcrResponse,
     ScreenRequest,
@@ -36,7 +37,7 @@ def screen(req: ScreenRequest) -> ScreenResponse: ...
 
 
 @app.get("/health")
-def health() -> dict[str, str]: ...
+def health() -> Health: ...
 
 
 def build_openapi() -> str:

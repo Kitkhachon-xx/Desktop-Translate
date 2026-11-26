@@ -42,3 +42,10 @@ def test_openapi_up_to_date():
     doc = json.loads(committed)
     assert doc["openapi"].startswith("3.1")
     assert set(doc["paths"]) == {"/ocr", "/translate", "/screen", "/health"}
+
+
+def test_health_schema():
+    doc = json.loads((SHARED / "openapi.json").read_text(encoding="utf-8"))
+    schema = doc["paths"]["/health"]["get"]["responses"]["200"]["content"]["application/json"]["schema"]
+    assert schema == {"$ref": "#/components/schemas/Health"}
+    assert doc["components"]["schemas"]["Health"]["properties"]["ok"]["type"] == "boolean"
