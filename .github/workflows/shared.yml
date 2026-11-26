@@ -1,0 +1,20 @@
+name: shared
+
+on:
+  pull_request:
+    paths: ["shared/**", "tests/fixtures/**", ".github/workflows/shared.yml"]
+  push:
+    branches: [dev, main]
+    paths: ["shared/**", "tests/fixtures/**", ".github/workflows/shared.yml"]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: shared tests
+        working-directory: shared
+        run: uv run --python 3.11 pytest -q
+      - name: fixture tests
+        run: uv run --python 3.11 --with pillow --with pytest pytest tests/fixtures -q
