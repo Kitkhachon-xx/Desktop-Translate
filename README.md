@@ -1,0 +1,65 @@
+# Desktop-Translate
+
+Translates English text on screen into Thai and keeps the context, for game story dialogue (e.g. *Punishing: Gray Raven*) and English manga read online. Press a hotkey, select a region, and the Thai translation is drawn over the original text.
+
+> **Status:** planning done, P0 (contract) not started. Nothing is runnable yet.
+
+## How it works
+
+```
+Client (PC / Chrome ext / Android)
+  │  screenshot of the selected region
+  ▼
+Modal gateway (FastAPI, CPU, bearer token)
+  ├─► OcrService  (CPU)  DBNet text detection → thai-trocr line recognition
+  └─► Translator  (L4)   Typhoon 2 8B (FP8, vLLM) + previous lines + glossary
+  ▼
+Thai lines + boxes → client draws the overlay
+```
+
+Everything runs inside Modal's **free tier** ($30/month credit): the GPU scales to zero after 2 idle minutes, only one GPU container is allowed, and repeated lines come from a cache.
+
+## Platforms and phases
+
+| Phase | Part | Folder | Branch |
+|---|---|---|---|
+| P0 | API contract, mock server, test fixtures, CI | `shared/`, `tests/fixtures/` | `feat/contract` |
+| P1 | Server: OCR + translation on Modal | `server/` | `feat/server-ocr`, `feat/server-translate`, `feat/server-gateway` |
+| P2 | PC app (Windows, PySide6) | `desktop/` | `feat/desktop-overlay` |
+| P3 | Chrome extension for manga | `extension/` | `feat/extension` |
+| P4 | Android app (Kotlin overlay) | `android/` | `feat/android` |
+
+Branch flow: `feat/*` → `dev` → `main`. Progress lives on the GitHub Project **Desktop-Translate Board**.
+
+## Documents
+
+- Product plan and decisions: [`docs/plans/2026-11-26-desktop-translate-plan.md`](docs/plans/2026-11-26-desktop-translate-plan.md)
+- Task-level plan for P0 + P1: [`docs/superpowers/plans/2026-11-26-p0-p1-contract-server.md`](docs/superpowers/plans/2026-11-26-p0-p1-contract-server.md)
+- Rules for AI agents working in this repo: [`AGENTS.md`](AGENTS.md)
+
+## Setup (once P0/P1 land)
+
+Requirements: Python 3.11 via [`uv`](https://docs.astral.sh/uv/), a Modal account.
+
+```bash
+# run the tests for one module
+cd shared && uv run --python 3.11 pytest -q
+
+# run the mock server for client development (no Modal credit used)
+cd shared && uv run uvicorn mock.mock_server:app --port 8787
+```
+
+Before the first deploy (owner only):
+1. Set a **$30 workspace spend limit** in the Modal dashboard.
+2. `modal secret create dt-auth DT_API_TOKEN=<your token>`
+3. `modal deploy server/dt_server/modal_app.py`
+
+## Glossaries
+
+Name and term lists per game/series live in `shared/glossaries/<id>.json`:
+
+```json
+{ "id": "pgr", "name": "Punishing: Gray Raven", "terms": { "Lucia": "ลูเซีย" } }
+```
+
+Add a file to support a new game or manga series, then pass its `glossary_id` from the client.
