@@ -1,0 +1,54 @@
+import json
+from pathlib import Path
+
+import pytest
+from PIL import Image
+
+from dt_contract.models import Box
+from dt_server.ocr import OcrEngine, cer, detect_lines
+
+FIXTURES = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "synthetic"
+TRUTH = json.loads((FIXTURES / "truth.json").read_text(encoding="utf-8"))
+
+
+def iou(a: Box, b: Box) -> float:
+    ix = max(0, min(a.x + a.w, b.x + b.w) - max(a.x, b.x))
+    iy = max(0, min(a.y + a.h, b.y + b.h) - max(a.y, b.y))
+    inter = ix * iy
+    return inter / (a.w * a.h + b.w * b.h - inter)
+
+
+def test_cer_basic():
+    assert cer("abc", "abd") == pytest.approx(1 / 3)
+    assert cer("", "") == 0.0
+    assert cer("abc", "abc") == 0.0
+
+
+def test_blank_image_returns_empty():
+    # OcrEngine() would load thai-trocr; detection finding nothing must short-circuit before that.
+    assert detect_lines(Image.new("RGB", (800, 600), "white")) == []
+
+
+@pytest.mark.parametrize("name", ["s001.png", "s008.png", "s015.png", "s016.png", "s030.png"])
+def test_detect_boxes_cover_truth(name):
+    entry = next(e for e in TRUTH if e["file"] == name)
+    boxes = detect_lines(Image.open(FIXTURES / name))
+    assert boxes == sorted(boxes, key=lambda b: (b.y, b.x))
+    for line in entry["lines"]:
+        t = Box(**line["box"])
+        assert max((iou(t, b) for b in boxes), default=0) >= 0.3, line["text"]
+
+
+@pytest.mark.slow
+def test_cer_on_synthetic():
+    engine = OcrEngine()
+    scores = {}
+    for e in TRUTH:
+        lines = engine.run(Image.open(FIXTURES / e["file"]))
+        assert all(0 <= l.confidence <= 1 for l in lines)
+        pred = " ".join(l.text for l in lines)
+        truth = " ".join(l["text"] for l in e["lines"])
+        scores[e["file"]] = cer(pred, truth)
+    mean = sum(scores.values()) / len(scores)
+    print(f"mean CER {mean:.4f}; worst {sorted(scores.items(), key=lambda kv: -kv[1])[:5]}")
+    assert mean <= 0.10
