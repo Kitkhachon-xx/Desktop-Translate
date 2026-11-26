@@ -6,7 +6,11 @@ requires-python = ">=3.11"
 dependencies = ["pydantic>=2", "fastapi", "uvicorn"]
 
 [dependency-groups]
-dev = ["pytest", "httpx"]
+dev = [
+    "pytest",
+    "httpx",
+    "pillow>=13.0.0",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -14,3 +18,6 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["dt_contract"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
