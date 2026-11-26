@@ -2,10 +2,10 @@ name: server
 
 on:
   pull_request:
-    paths: ["server/**", "shared/**"]
+    paths: ["server/**", "shared/**", ".github/workflows/server.yml"]
   push:
     branches: [dev, main]
-    paths: ["server/**", "shared/**"]
+    paths: ["server/**", "shared/**", ".github/workflows/server.yml"]
 
 jobs:
   test:
@@ -14,6 +14,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       # CI never touches Modal (costs credit) or downloads OCR models (slow).
+      # server/ arrives in Task 5; hashFiles needs the checkout, so this guard is per-step, not job-level.
       - name: server tests
+        if: hashFiles('server/pyproject.toml') != ''
         working-directory: server
         run: uv run --python 3.11 pytest -q -m "not modal and not slow"

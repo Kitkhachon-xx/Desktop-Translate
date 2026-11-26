@@ -2,10 +2,10 @@ name: shared
 
 on:
   pull_request:
-    paths: ["shared/**", "tests/fixtures/**"]
+    paths: ["shared/**", "tests/fixtures/**", ".github/workflows/shared.yml"]
   push:
     branches: [dev, main]
-    paths: ["shared/**", "tests/fixtures/**"]
+    paths: ["shared/**", "tests/fixtures/**", ".github/workflows/shared.yml"]
 
 jobs:
   test:
