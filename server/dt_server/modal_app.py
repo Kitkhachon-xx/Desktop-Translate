@@ -1,6 +1,61 @@
 """Modal app. Not imported by unit tests; deploy only after user approval (costs credit)."""
+from pathlib import Path
+
 import modal
 
 app = modal.App("desktop-translate")
 models = modal.Volume.from_name("dt-models", create_if_missing=True)
-# OCR is served by Task 7's GpuService.ocr on the shared L4 (thai-trocr on CUDA).
+# shortcut: one Dict round trip per line (up to 50 per request), batch the lookups if Task 9 latency shows it.
+cache = modal.Dict.from_name("dt-translate-cache", create_if_missing=True)
+
+LLM_ID = "typhoon-ai/llama3.1-typhoon2-8b-instruct"
+MODEL_REV = "typhoon2-8b-fp8-v1"  # part of every cache key: bump when the prompt or model changes
+
+gpu_image = (
+    modal.Image.debian_slim(python_version="3.11")
+    .apt_install("build-essential")  # Triton compiles its CUDA driver helper with the system cc on first use
+    # vllm 0.34.0 pins torch==2.14.0 and transformers<5.23; 5.22.2 also runs thai-trocr (uv pip compile, linux/py3.11).
+    .pip_install("vllm==0.34.0", "transformers==5.22.2", "rapidocr==3.10.0", "onnxruntime", "pillow", "pydantic>=2")
+    .env({"HF_HOME": "/models/hf"})  # weights download into the Volume once, then load from it
+    .add_local_dir(Path(__file__).resolve().parents[2] / "shared" / "glossaries", "/glossaries")
+    .add_local_python_source("dt_server", "dt_contract")
+)
+
+
+# One L4 serves OCR and translation; never add a second GPU class.
+@app.cls(image=gpu_image, gpu="L4", max_containers=1, scaledown_window=120, volumes={"/models": models}, timeout=600)
+class GpuService:
+    @modal.enter()
+    def load(self):
+        from vllm import LLM
+
+        from dt_server.ocr import OcrEngine
+
+        # vLLM first so it takes its 80% of a still-empty GPU; thai-trocr fits in the remaining headroom.
+        # 8192/4096: 50 Thai lines + context fit in one reply without truncating the JSON.
+        self.llm = LLM(model=LLM_ID, quantization="fp8", download_dir="/models", max_model_len=8192, gpu_memory_utilization=0.80)
+        self.engine = OcrEngine()
+        models.commit()  # persist a first-load download to the Volume
+
+    @modal.method()
+    def ocr(self, image_bytes: bytes) -> list[dict]:
+        from io import BytesIO
+
+        from PIL import Image
+
+        return [line.model_dump() for line in self.engine.run(Image.open(BytesIO(image_bytes)))]
+
+    @modal.method()
+    def translate(self, req_json: dict) -> dict:
+        from vllm import SamplingParams
+
+        from dt_contract.models import TranslateRequest
+        from dt_server.translator import translate_lines
+
+        params = SamplingParams(temperature=0.2, max_tokens=4096)  # see max_model_len in load()
+
+        def generate(messages: list[dict]) -> str:
+            return self.llm.chat(messages, params)[0].outputs[0].text
+
+        req = TranslateRequest.model_validate(req_json)
+        return translate_lines(req, generate, cache, Path("/glossaries"), MODEL_REV).model_dump()
