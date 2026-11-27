@@ -13,6 +13,7 @@ MODEL_REV = "typhoon2-8b-fp8-v1"  # part of every cache key: bump when the promp
 
 gpu_image = (
     modal.Image.debian_slim(python_version="3.11")
+    .apt_install("build-essential")  # Triton compiles its CUDA driver helper with the system cc on first use
     # vllm 0.34.0 pins torch==2.14.0 and transformers<5.23; 5.22.2 also runs thai-trocr (uv pip compile, linux/py3.11).
     .pip_install("vllm==0.34.0", "transformers==5.22.2", "rapidocr==3.10.0", "onnxruntime", "pillow", "pydantic>=2")
     .env({"HF_HOME": "/models/hf"})  # weights download into the Volume once, then load from it
@@ -31,7 +32,8 @@ class GpuService:
         from dt_server.ocr import OcrEngine
 
         # vLLM first so it takes its 80% of a still-empty GPU; thai-trocr fits in the remaining headroom.
-        self.llm = LLM(model=LLM_ID, quantization="fp8", download_dir="/models", max_model_len=4096, gpu_memory_utilization=0.80)
+        # 8192/4096: 50 Thai lines + context fit in one reply without truncating the JSON.
+        self.llm = LLM(model=LLM_ID, quantization="fp8", download_dir="/models", max_model_len=8192, gpu_memory_utilization=0.80)
         self.engine = OcrEngine()
         models.commit()  # persist a first-load download to the Volume
 
@@ -50,7 +52,7 @@ class GpuService:
         from dt_contract.models import TranslateRequest
         from dt_server.translator import translate_lines
 
-        params = SamplingParams(temperature=0.2, max_tokens=1024)
+        params = SamplingParams(temperature=0.2, max_tokens=4096)  # see max_model_len in load()
 
         def generate(messages: list[dict]) -> str:
             return self.llm.chat(messages, params)[0].outputs[0].text
