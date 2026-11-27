@@ -9,7 +9,8 @@ ocr_image = (
     # Versions match server/uv.lock, the set the tests ran against.
     .pip_install("torch==2.15.0", index_url="https://download.pytorch.org/whl/cpu")
     .pip_install("rapidocr==3.10.0", "onnxruntime", "transformers==5.24.1", "pillow", "pydantic>=2")
-    .env({"HF_HOME": "/models/hf"})  # weights download into the Volume once, then load from it
+    # HF_HOME: weights download into the Volume once, then load from it. DT_OCR_THREADS matches cpu=2.
+    .env({"HF_HOME": "/models/hf", "DT_OCR_THREADS": "2"})
     .add_local_python_source("dt_server", "dt_contract")
 )
 

@@ -1,4 +1,5 @@
 """CPU OCR: RapidOCR DBNet line detection -> openthaigpt/thai-trocr line recognition."""
+import os
 from functools import cache
 
 import torch
@@ -17,16 +18,18 @@ def _detector() -> RapidOCR:
     return RapidOCR(params={"Global.use_cls": False, "Global.use_rec": False, "Global.log_level": "warning"})
 
 
+def _poly_to_box(p, width: int, height: int) -> Box:
+    """4x2 polygon -> axis-aligned Box clamped inside a width x height image."""
+    x0, y0 = min(width, max(0, int(p[:, 0].min()))), min(height, max(0, int(p[:, 1].min())))
+    x1, y1 = min(width, max(x0, round(p[:, 0].max()))), min(height, max(y0, round(p[:, 1].max())))
+    return Box(x=x0, y=y0, w=x1 - x0, h=y1 - y0)
+
+
 def detect_lines(img: Image.Image) -> list[Box]:
     polys = _detector()(img.convert("RGB")).boxes
     if polys is None:
         return []
-    boxes = []
-    for p in polys:  # each p is a 4x2 polygon in original-image pixels
-        x0, y0 = (max(0, int(v)) for v in p.min(axis=0))
-        x1, y1 = (int(round(v)) for v in p.max(axis=0))
-        boxes.append(Box(x=x0, y=y0, w=x1 - x0, h=y1 - y0))
-    return sorted(boxes, key=lambda b: (b.y, b.x))
+    return sorted((_poly_to_box(p, img.width, img.height) for p in polys), key=lambda b: (b.y, b.x))
 
 
 def cer(pred: str, truth: str) -> float:
@@ -44,6 +47,7 @@ class OcrEngine:
     def __init__(self):
         from transformers import TrOCRProcessor, VisionEncoderDecoderModel
 
+        torch.set_num_threads(int(os.environ.get("DT_OCR_THREADS", os.cpu_count() or 1)))
         self.processor = TrOCRProcessor.from_pretrained(MODEL_ID)
         self.model = VisionEncoderDecoderModel.from_pretrained(MODEL_ID).eval()
 
@@ -58,9 +62,9 @@ class OcrEngine:
         ]
         pixels = self.processor(images=crops, return_tensors="pt").pixel_values
         with torch.inference_mode():
-            out = self.model.generate(pixels, output_scores=True, return_dict_in_generate=True)
-            # Model's generation_config uses beam search (num_beams=4), whose scores are already log-softmaxed.
-            logp = self.model.compute_transition_scores(out.sequences, out.scores, out.beam_indices)
+            # Greedy by user decision (latency); the model's own generation_config says num_beams=4.
+            out = self.model.generate(pixels, num_beams=1, output_scores=True, return_dict_in_generate=True)
+            logp = self.model.compute_transition_scores(out.sequences, out.scores, normalize_logits=True)
         tokens = out.sequences[:, -logp.shape[1]:]  # drop decoder start token; aligns with scores
         mask = tokens != self.processor.tokenizer.pad_token_id
         conf = (logp.exp() * mask).sum(1) / mask.sum(1).clamp(min=1)

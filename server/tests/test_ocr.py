@@ -1,11 +1,12 @@
 import json
 from pathlib import Path
 
+import numpy as np
 import pytest
 from PIL import Image
 
 from dt_contract.models import Box
-from dt_server.ocr import OcrEngine, cer, detect_lines
+from dt_server.ocr import OcrEngine, _poly_to_box, cer, detect_lines
 
 FIXTURES = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "synthetic"
 TRUTH = json.loads((FIXTURES / "truth.json").read_text(encoding="utf-8"))
@@ -27,6 +28,18 @@ def test_cer_basic():
 def test_blank_image_returns_empty():
     # OcrEngine() would load thai-trocr; detection finding nothing must short-circuit before that.
     assert detect_lines(Image.new("RGB", (800, 600), "white")) == []
+
+
+def test_engine_blank_image_skips_model():
+    # object.__new__ skips __init__, so no weights exist: run() must return before touching the model.
+    assert object.__new__(OcrEngine).run(Image.new("RGB", (800, 600), "white")) == []
+
+
+def test_poly_to_box_clamps_to_image():
+    # RapidOCR already clips its own boxes, so an edge-touching fixture can't fail; test the helper directly.
+    poly = np.array([[-3.2, -1.0], [105.7, -1.0], [105.7, 62.4], [-3.2, 62.4]])
+    assert _poly_to_box(poly, 100, 50) == Box(x=0, y=0, w=100, h=50)
+    assert _poly_to_box(np.array([[120.0, 70.0]] * 4), 100, 50) == Box(x=100, y=50, w=0, h=0)
 
 
 @pytest.mark.parametrize("name", ["s001.png", "s008.png", "s015.png", "s016.png", "s030.png"])
