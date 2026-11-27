@@ -7,6 +7,7 @@ from PIL import Image
 from rapidocr import RapidOCR
 
 from dt_contract.models import Box, OcrLine
+from dt_server.metrics import cer  # noqa: F401  re-exported for existing callers
 
 MODEL_ID = "openthaigpt/thai-trocr"
 PAD = 4  # px around each detected box before recognition
@@ -30,17 +31,6 @@ def detect_lines(img: Image.Image) -> list[Box]:
     if polys is None:
         return []
     return sorted((_poly_to_box(p, img.width, img.height) for p in polys), key=lambda b: (b.y, b.x))
-
-
-def cer(pred: str, truth: str) -> float:
-    """Levenshtein distance / len(truth); 0.0 when both are empty."""
-    prev = list(range(len(truth) + 1))
-    for i, p in enumerate(pred, 1):
-        cur = [i]
-        for j, t in enumerate(truth, 1):
-            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (p != t)))
-        prev = cur
-    return prev[-1] / len(truth) if truth else float(bool(pred))
 
 
 class OcrEngine:

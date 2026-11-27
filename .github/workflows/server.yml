@@ -2,10 +2,10 @@ name: server
 
 on:
   pull_request:
-    paths: ["server/**", "shared/**", ".github/workflows/server.yml"]
+    paths: ["server/**", "shared/**", "eval/**", ".github/workflows/server.yml"]
   push:
     branches: [dev, main]
-    paths: ["server/**", "shared/**", ".github/workflows/server.yml"]
+    paths: ["server/**", "shared/**", "eval/**", ".github/workflows/server.yml"]
 
 jobs:
   test:
@@ -19,3 +19,6 @@ jobs:
         if: hashFiles('server/pyproject.toml') != ''
         working-directory: server
         run: uv run --python 3.11 pytest -q -m "not modal and not slow"
+      - name: eval tests (mock server, no Modal)
+        if: hashFiles('server/pyproject.toml') != ''
+        run: uv run --project server --python 3.11 pytest -q eval
