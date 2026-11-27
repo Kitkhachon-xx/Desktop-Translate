@@ -28,7 +28,7 @@ def parse_output(raw: str, n: int) -> list[str] | None:
     try:
         obj, _ = json.JSONDecoder().raw_decode(raw, raw.index("{"))
         t = obj["t"]
-    except (ValueError, KeyError, TypeError):
+    except (ValueError, KeyError, TypeError, RecursionError):
         return None
     if isinstance(t, list) and len(t) == n and all(isinstance(s, str) for s in t):
         return t

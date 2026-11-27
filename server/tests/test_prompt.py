@@ -35,3 +35,7 @@ def test_messages_number_lines():
     user = msgs[-1]["content"]
     assert [m["role"] for m in msgs] == ["system", "user"]
     assert "1. Hello\n2. Bye" in user and "Earlier line" in user and "exactly 2 items" in user
+
+
+def test_parse_deep_nesting():
+    assert parse_output('{"t":' + "[" * 100000, 1) is None
