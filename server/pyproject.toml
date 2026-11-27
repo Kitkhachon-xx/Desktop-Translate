@@ -7,8 +7,8 @@ dependencies = [
     "dt-contract",
     "rapidocr",
     "onnxruntime",
-    "transformers",
-    "torch",
+    "transformers==5.22.2",  # match the GPU image (vllm 0.34.0 pins torch 2.14.0, transformers<5.23)
+    "torch==2.14.0",
     "pillow",
     "fastapi>=0.165.0",
 ]

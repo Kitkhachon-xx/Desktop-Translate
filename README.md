@@ -2,7 +2,7 @@
 
 Translates English text on screen into Thai and keeps the context, for game story dialogue (e.g. *Punishing: Gray Raven*) and English manga read online. Press a hotkey, select a region, and the Thai translation is drawn over the original text.
 
-> **Status:** planning done, P0 (contract) not started. Nothing is runnable yet.
+> **Status:** P0 (contract) and P1 (server) code done and tested locally; first Modal deploy pending.
 
 ## How it works
 
@@ -53,7 +53,7 @@ cd shared && uv run uvicorn mock.mock_server:app --port 8787
 Before the first deploy (owner only):
 1. Set a **$30 workspace spend limit** in the Modal dashboard.
 2. `modal secret create dt-auth DT_API_TOKEN=<your token>`
-3. `modal deploy server/dt_server/modal_app.py`
+3. `cd server && UV_PROJECT_ENVIRONMENT=<venv outside OneDrive> uv run modal deploy -m dt_server.modal_app` (module mode; deploying the file path breaks the container imports)
 
 ## Glossaries
 
