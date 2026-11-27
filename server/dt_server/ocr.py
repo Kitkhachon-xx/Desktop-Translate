@@ -37,8 +37,9 @@ class OcrEngine:
     def __init__(self):
         from transformers import TrOCRProcessor, VisionEncoderDecoderModel
 
-        torch.set_num_threads(int(os.environ.get("DT_OCR_THREADS", os.cpu_count() or 1)))  # CPU only
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        if self.device == "cpu":  # on GPU, all cores would starve DBNet detection and vLLM in the same container
+            torch.set_num_threads(int(os.environ.get("DT_OCR_THREADS", os.cpu_count() or 1)))
         self.processor = TrOCRProcessor.from_pretrained(MODEL_ID)
         self.model = VisionEncoderDecoderModel.from_pretrained(MODEL_ID).eval().to(self.device)
 

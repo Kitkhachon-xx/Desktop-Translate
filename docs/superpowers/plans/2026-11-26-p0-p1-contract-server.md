@@ -270,7 +270,7 @@ Each workflow runs on `pull_request` and `push` to `dev`/`main`, filtered by `pa
 
 - [ ] **Step 1: Failing test** `eval/test_run_eval.py` against the T2 mock server (started in a fixture): the report is written and the exit code ≠ 0 (mock text "HELLO" gives a high CER). This proves the gate works.
 - [ ] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** Run → PASS.
-- [ ] **Step 5: Ask the user** to confirm the Modal spend limit is set and to create the secret (`! modal secret create dt-auth DT_API_TOKEN=<their token>`). Then, with approval, run `modal deploy server/dt_server/modal_app.py` and `run_eval.py --set synthetic`.
+- [ ] **Step 5: Ask the user** to confirm the Modal spend limit is set and to create the secret (`! modal secret create dt-auth DT_API_TOKEN=<their token>`). Then, with approval, run `cd server && uv run modal deploy -m dt_server.modal_app` (module mode, with `UV_PROJECT_ENVIRONMENT` set) and `run_eval.py --set synthetic`.
 - [ ] **Step 6:** Commit the report. If it passes, open PR `dev → main` for the user to merge. If it fails, post the numbers and stop.
 
 ---

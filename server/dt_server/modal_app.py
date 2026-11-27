@@ -3,6 +3,9 @@ from pathlib import Path
 
 import modal
 
+# .parent chain, not parents[2]: a container may mount this file at /root/modal_app.py, where parents[2] raises.
+GLOSSARIES = Path(__file__).resolve().parent.parent.parent / "shared" / "glossaries"
+
 app = modal.App("desktop-translate")
 models = modal.Volume.from_name("dt-models", create_if_missing=True)
 # shortcut: one Dict round trip per line (up to 50 per request), batch the lookups if Task 9 latency shows it.
@@ -15,15 +18,18 @@ gpu_image = (
     modal.Image.debian_slim(python_version="3.11")
     .apt_install("build-essential")  # Triton compiles its CUDA driver helper with the system cc on first use
     # vllm 0.34.0 pins torch==2.14.0 and transformers<5.23; 5.22.2 also runs thai-trocr (uv pip compile, linux/py3.11).
-    .pip_install("vllm==0.34.0", "transformers==5.22.2", "rapidocr==3.10.0", "onnxruntime", "pillow", "pydantic>=2")
-    .env({"HF_HOME": "/models/hf"})  # weights download into the Volume once, then load from it
-    .add_local_dir(Path(__file__).resolve().parents[2] / "shared" / "glossaries", "/glossaries")
+    .pip_install("vllm==0.34.0", "transformers==5.22.2", "rapidocr==3.10.0", "onnxruntime==1.32.0", "pillow==13.0.0", "pydantic==2.14.4")
+    # weights and vLLM compile caches land in the Volume once, then load from it
+    .env({"HF_HOME": "/models/hf", "VLLM_CACHE_ROOT": "/models/vllm"})
+    .add_local_dir(GLOSSARIES, "/glossaries")
     .add_local_python_source("dt_server", "dt_contract")
 )
 
 
 # One L4 serves OCR and translation; never add a second GPU class.
-@app.cls(image=gpu_image, gpu="L4", max_containers=1, scaledown_window=120, volumes={"/models": models}, timeout=600)
+@app.cls(image=gpu_image, gpu="L4", max_containers=1, scaledown_window=120, volumes={"/models": models},
+    # cpu=2: DBNet detection runs on CPU; startup_timeout covers the first weight download + vLLM compile.
+    cpu=2.0, timeout=600, startup_timeout=1200)
 class GpuService:
     @modal.enter()
     def load(self):
@@ -64,13 +70,13 @@ class GpuService:
 # Light CPU image for the public gateway: no vllm/torch, so cold starts stay cheap.
 web_image = (
     modal.Image.debian_slim(python_version="3.11")
-    .pip_install("fastapi", "pillow", "pydantic>=2")
-    .add_local_dir(Path(__file__).resolve().parents[2] / "shared" / "glossaries", "/glossaries")
+    .pip_install("fastapi==0.165.0", "starlette==1.10.0", "pillow==13.0.0", "pydantic==2.14.4")
+    .add_local_dir(GLOSSARIES, "/glossaries")
     .add_local_python_source("dt_server", "dt_contract")
 )
 
 
-@app.function(cpu=1, image=web_image, secrets=[modal.Secret.from_name("dt-auth")])
+@app.function(cpu=1, timeout=600, image=web_image, secrets=[modal.Secret.from_name("dt-auth")])
 @modal.asgi_app()
 def web():
     import os
