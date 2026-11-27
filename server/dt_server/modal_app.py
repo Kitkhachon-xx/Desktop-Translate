@@ -59,3 +59,23 @@ class GpuService:
 
         req = TranslateRequest.model_validate(req_json)
         return translate_lines(req, generate, cache, Path("/glossaries"), MODEL_REV).model_dump()
+
+
+# Light CPU image for the public gateway: no vllm/torch, so cold starts stay cheap.
+web_image = (
+    modal.Image.debian_slim(python_version="3.11")
+    .pip_install("fastapi", "pillow", "pydantic>=2")
+    .add_local_dir(Path(__file__).resolve().parents[2] / "shared" / "glossaries", "/glossaries")
+    .add_local_python_source("dt_server", "dt_contract")
+)
+
+
+@app.function(cpu=1, image=web_image, secrets=[modal.Secret.from_name("dt-auth")])
+@modal.asgi_app()
+def web():
+    import os
+
+    from dt_server.api import make_app
+
+    gpu = GpuService()
+    return make_app(gpu.ocr.remote, gpu.translate.remote, os.environ["DT_API_TOKEN"], Path("/glossaries"))
