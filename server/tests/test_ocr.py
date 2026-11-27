@@ -35,6 +35,20 @@ def test_engine_blank_image_skips_model():
     assert object.__new__(OcrEngine).run(Image.new("RGB", (800, 600), "white")) == []
 
 
+def test_engine_uses_cpu_without_cuda(monkeypatch):
+    # Stub the weight loaders so the real __init__ runs without downloading thai-trocr.
+    from unittest.mock import MagicMock
+
+    import transformers
+
+    monkeypatch.setattr("torch.cuda.is_available", lambda: False)
+    monkeypatch.setattr(transformers.TrOCRProcessor, "from_pretrained", MagicMock())
+    load_model = MagicMock()
+    monkeypatch.setattr(transformers.VisionEncoderDecoderModel, "from_pretrained", load_model)
+    assert OcrEngine().device == "cpu"
+    load_model.return_value.eval.return_value.to.assert_called_once_with("cpu")
+
+
 def test_poly_to_box_clamps_to_image():
     # RapidOCR already clips its own boxes, so an edge-touching fixture can't fail; test the helper directly.
     poly = np.array([[-3.2, -1.0], [105.7, -1.0], [105.7, 62.4], [-3.2, 62.4]])

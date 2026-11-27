@@ -1,4 +1,4 @@
-"""CPU OCR: RapidOCR DBNet line detection -> openthaigpt/thai-trocr line recognition."""
+"""OCR (CUDA when available, else CPU): RapidOCR DBNet line detection -> openthaigpt/thai-trocr line recognition."""
 import os
 from functools import cache
 
@@ -47,9 +47,10 @@ class OcrEngine:
     def __init__(self):
         from transformers import TrOCRProcessor, VisionEncoderDecoderModel
 
-        torch.set_num_threads(int(os.environ.get("DT_OCR_THREADS", os.cpu_count() or 1)))
+        torch.set_num_threads(int(os.environ.get("DT_OCR_THREADS", os.cpu_count() or 1)))  # CPU only
+        self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self.processor = TrOCRProcessor.from_pretrained(MODEL_ID)
-        self.model = VisionEncoderDecoderModel.from_pretrained(MODEL_ID).eval()
+        self.model = VisionEncoderDecoderModel.from_pretrained(MODEL_ID).eval().to(self.device)
 
     def run(self, img: Image.Image) -> list[OcrLine]:
         img = img.convert("RGB")
@@ -60,7 +61,7 @@ class OcrEngine:
             img.crop((max(0, b.x - PAD), max(0, b.y - PAD), min(img.width, b.x + b.w + PAD), min(img.height, b.y + b.h + PAD)))
             for b in boxes
         ]
-        pixels = self.processor(images=crops, return_tensors="pt").pixel_values
+        pixels = self.processor(images=crops, return_tensors="pt").pixel_values.to(self.device)
         with torch.inference_mode():
             # Greedy by user decision (latency); the model's own generation_config says num_beams=4.
             out = self.model.generate(pixels, num_beams=1, output_scores=True, return_dict_in_generate=True)
