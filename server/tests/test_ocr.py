@@ -49,6 +49,23 @@ def test_engine_uses_cpu_without_cuda(monkeypatch):
     load_model.return_value.eval.return_value.to.assert_called_once_with("cpu")
 
 
+def test_engine_on_cuda_leaves_threads_alone(monkeypatch):
+    from unittest.mock import MagicMock
+
+    import torch
+    import transformers
+
+    monkeypatch.setattr("torch.cuda.is_available", lambda: True)
+    monkeypatch.setattr(transformers.TrOCRProcessor, "from_pretrained", MagicMock())
+    load_model = MagicMock()
+    monkeypatch.setattr(transformers.VisionEncoderDecoderModel, "from_pretrained", load_model)
+    set_threads = MagicMock()
+    monkeypatch.setattr(torch, "set_num_threads", set_threads)
+    assert OcrEngine().device == "cuda"
+    load_model.return_value.eval.return_value.to.assert_called_once_with("cuda")
+    set_threads.assert_not_called()
+
+
 def test_poly_to_box_clamps_to_image():
     # RapidOCR already clips its own boxes, so an edge-touching fixture can't fail; test the helper directly.
     poly = np.array([[-3.2, -1.0], [105.7, -1.0], [105.7, 62.4], [-3.2, 62.4]])
