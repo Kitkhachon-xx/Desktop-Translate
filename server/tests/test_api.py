@@ -132,3 +132,8 @@ def test_gpu_error_502(fakes):
 def test_empty_token_refused(fakes):
     with pytest.raises(ValueError):
         make_app(fakes.ocr, fakes.translate, "", GLOSSARIES)
+
+
+@pytest.mark.parametrize("path", ["/openapi.json", "/docs", "/redoc"])
+def test_docs_routes_disabled(client, path):
+    assert client.get(path).status_code == 404

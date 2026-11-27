@@ -66,7 +66,8 @@ def make_app(
     def ms(start: float) -> int:
         return int((time.perf_counter() - start) * 1000)
 
-    app = FastAPI(title="Desktop-Translate")
+    # No unauthenticated schema/docs routes; the contract lives in shared/openapi.json.
+    app = FastAPI(title="Desktop-Translate", docs_url=None, redoc_url=None, openapi_url=None)
     auth = [Depends(check_token)]
 
     @app.exception_handler(Exception)
