@@ -51,3 +51,10 @@ def test_gate_fails_on_mock(mock_url, tmp_path, monkeypatch):
     text = report.read_text(encoding="utf-8")
     assert "Mean CER" in text and "FAIL" in text and "127.0.0.1" in text
     assert "dev-token" not in text
+
+
+def test_missing_truth_exits_2(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("DT_API_TOKEN", "dev-token")
+    monkeypatch.setattr(run_eval, "ROOT", tmp_path)  # no tests/fixtures/real/truth.json here
+    assert run_eval.main(["--url", "http://127.0.0.1:9", "--set", "real", "--out-dir", str(tmp_path)]) == 2
+    assert "truth.json" in capsys.readouterr().err

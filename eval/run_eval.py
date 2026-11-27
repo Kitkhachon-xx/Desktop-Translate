@@ -76,6 +76,9 @@ def main(argv: list[str] | None = None) -> int:
     if not token:
         sys.exit(f"env {a.token_env} is not set")
     fixtures = ROOT / "tests" / "fixtures" / a.set_name
+    if not (fixtures / "truth.json").is_file():
+        print(f"no {fixtures / 'truth.json'}: add the {a.set_name} fixture set first", file=sys.stderr)
+        return 2
     entries = json.loads((fixtures / "truth.json").read_text(encoding="utf-8"))
     if not entries:
         sys.exit(f"no images in {fixtures / 'truth.json'}")
