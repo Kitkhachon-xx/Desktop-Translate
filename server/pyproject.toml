@@ -1,0 +1,35 @@
+[project]
+name = "dt-server"
+version = "0.1.0"
+description = "Desktop-Translate Modal server: OCR + translation"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "dt-contract",
+    "rapidocr",
+    "onnxruntime",
+    "transformers",
+    "torch",
+    "pillow",
+]
+
+[dependency-groups]
+dev = ["pytest", "modal"]  # modal: CLI for `uv run modal deploy` (tests never import modal_app)
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+dt-contract = { path = "../shared", editable = true }
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+markers = [
+    "slow: downloads/loads model weights (skipped in CI)",
+    "modal: calls deployed Modal functions (costs credit, needs user approval)",
+]

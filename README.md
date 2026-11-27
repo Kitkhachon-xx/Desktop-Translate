@@ -11,8 +11,9 @@ Client (PC / Chrome ext / Android)
   │  screenshot of the selected region
   ▼
 Modal gateway (FastAPI, CPU, bearer token)
-  ├─► OcrService  (CPU)  DBNet text detection → thai-trocr line recognition
-  └─► Translator  (L4)   Typhoon 2 8B (FP8, vLLM) + previous lines + glossary
+  └─► GpuService (L4, one container)
+        ├─ ocr:       DBNet detection (CPU) → thai-trocr recognition (GPU)
+        └─ translate: Typhoon 2 8B (FP8, vLLM) + previous lines + glossary
   ▼
 Thai lines + boxes → client draws the overlay
 ```
