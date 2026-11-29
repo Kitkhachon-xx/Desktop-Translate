@@ -1,0 +1,20 @@
+name: desktop
+
+on:
+  pull_request:
+    paths: ["desktop/**", "shared/dt_contract/**", ".github/workflows/desktop.yml"]
+  push:
+    branches: [dev, main]
+    paths: ["desktop/**", "shared/dt_contract/**", ".github/workflows/desktop.yml"]
+
+jobs:
+  test:
+    runs-on: windows-latest  # hotkeys use user32 via ctypes
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: desktop tests
+        working-directory: desktop
+        run: uv run --python 3.11 pytest -q

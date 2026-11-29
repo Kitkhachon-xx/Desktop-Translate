@@ -1,0 +1,25 @@
+[project]
+name = "dt-desktop"
+version = "0.1.0"
+description = "Desktop-Translate Windows client: hotkey, region capture, Thai overlay"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "dt-contract",
+    "pyside6",
+    "httpx",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pillow",  # mock.mock_server reads the image size
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+dt-contract = { path = "../shared", editable = true }
+
+[tool.pytest.ini_options]
+pythonpath = [".", "../shared"]  # ../shared: tests import the mock app (mock.mock_server)
