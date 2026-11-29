@@ -50,6 +50,24 @@ cd shared && uv run --python 3.11 pytest -q
 cd shared && uv run uvicorn mock.mock_server:app --port 8787
 ```
 
+### Run the PC app (Windows)
+
+```powershell
+# terminal 1: the mock server (or skip it and point the app at the real server below)
+cd shared; uv run uvicorn mock.mock_server:app --port 8787
+
+# terminal 2: the tray app (defaults: http://127.0.0.1:8787, token dev-token, glossary pgr)
+cd desktop
+# $env:DT_API_URL="https://<your-modal-url>"; $env:DT_API_TOKEN="<your token>"; $env:DT_GLOSSARY="pgr"
+uv run python -m dt_desktop
+```
+
+- **Ctrl+Alt+T**: translate the remembered region (asks for a region the first time).
+- **Ctrl+Alt+R**: select a new region (also resets the dialogue context).
+- **Esc**: hide the overlay. Right-click the tray icon to select a region or quit.
+- Run the game in **borderless or windowed** mode; exclusive fullscreen hides the overlay.
+- The first call after the server idles can take up to a minute (GPU cold start).
+
 Before the first deploy (owner only):
 1. Set a **$30 workspace spend limit** in the Modal dashboard.
 2. `modal secret create dt-auth DT_API_TOKEN=<your token>`
