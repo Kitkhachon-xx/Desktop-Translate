@@ -68,6 +68,12 @@ class App(QObject):
         QTimer.singleShot(100, self.capture)  # let the compositor drop the overlay before grabbing
 
     def capture(self) -> None:
+        try:
+            self._capture()
+        except Exception as e:  # a failed grab must not leave busy=True and lock out the hotkey
+            self.notify(f"Screen capture failed: {e!r}")
+
+    def _capture(self) -> None:
         # shortcut: a region spanning two monitors is grabbed from the one holding its centre only,
         # upgrade if users select across monitors.
         screen = QGuiApplication.screenAt(self.region.center()) or QGuiApplication.primaryScreen()
