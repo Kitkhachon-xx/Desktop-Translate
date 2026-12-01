@@ -11,8 +11,9 @@ models = modal.Volume.from_name("dt-models", create_if_missing=True)
 # shortcut: one Dict round trip per line (up to 50 per request), batch the lookups if Task 9 latency shows it.
 cache = modal.Dict.from_name("dt-translate-cache", create_if_missing=True)
 
-LLM_ID = "typhoon-ai/llama3.1-typhoon2-8b-instruct"
-MODEL_REV = "typhoon2-8b-fp8-v1"  # part of every cache key: bump when the prompt or model changes
+# T4 (Turing): no FP8 and 16 GB, so the 3B model in fp16 (~6.5 GB) leaves room for thai-trocr.
+LLM_ID = "typhoon-ai/llama3.2-typhoon2-3b-instruct"
+MODEL_REV = "typhoon2-3b-fp16-v1"  # part of every cache key: bump when the prompt or model changes
 
 gpu_image = (
     modal.Image.debian_slim(python_version="3.11")
@@ -26,8 +27,8 @@ gpu_image = (
 )
 
 
-# One L4 serves OCR and translation; never add a second GPU class.
-@app.cls(image=gpu_image, gpu="L4", max_containers=1, scaledown_window=120, volumes={"/models": models},
+# One T4 serves OCR and translation; never add a second GPU class.
+@app.cls(image=gpu_image, gpu="T4", max_containers=1, scaledown_window=120, volumes={"/models": models},
     # cpu=2: DBNet detection runs on CPU; startup_timeout covers the first weight download + vLLM compile.
     cpu=2.0, timeout=600, startup_timeout=1200)
 class GpuService:
@@ -39,7 +40,7 @@ class GpuService:
 
         # vLLM first so it takes its 80% of a still-empty GPU; thai-trocr fits in the remaining headroom.
         # 8192/4096: 50 Thai lines + context fit in one reply without truncating the JSON.
-        self.llm = LLM(model=LLM_ID, quantization="fp8", download_dir="/models", max_model_len=8192, gpu_memory_utilization=0.80)
+        self.llm = LLM(model=LLM_ID, dtype="half", download_dir="/models", max_model_len=8192, gpu_memory_utilization=0.80)
         self.engine = OcrEngine()
         models.commit()  # persist a first-load download to the Volume
 
