@@ -31,6 +31,7 @@ def test_request_carries_image_context_glossary_and_schema():
     assert base64.b64decode(parts[0]["inline_data"]["data"]) == png()
     assert parts[0]["inline_data"]["mime_type"] == "image/png"
     assert "Earlier line." in parts[1]["text"] and "Lucia = ลูเซีย" in parts[1]["text"]
+    assert "do not return them" not in parts[1]["text"]  # re-translating the same frame must return every line
     assert body["generationConfig"]["responseMimeType"] == "application/json"
 
 
@@ -56,3 +57,13 @@ def test_quota_error_is_distinct():
 def test_backend_errors_raise(resp):
     with pytest.raises(Exception):
         screen(png(), [], None, post=lambda u, b: resp, model="m")
+
+
+def test_retries_once_on_503():
+    calls = []
+
+    def post(url, body):
+        calls.append(1)
+        return httpx.Response(503, json={}) if len(calls) == 1 else reply([])
+
+    assert screen(png(), [], None, post=post, model="m") == [] and len(calls) == 2

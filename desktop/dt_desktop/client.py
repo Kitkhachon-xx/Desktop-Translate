@@ -41,5 +41,5 @@ class Translator:
         if r.status_code != 200:
             raise ApiError(f"{HINTS.get(r.status_code, 'Server error')} [{r.status_code}]")
         resp = ScreenResponse.model_validate_json(r.content)
-        self.context.extend(line.text for line in resp.lines)
+        self.context.extend(t for t in (line.text for line in resp.lines) if t not in self.context)  # same frame twice
         return resp

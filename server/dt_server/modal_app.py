@@ -6,7 +6,7 @@ import modal
 
 # .parent chain, not parents[2]: a container may mount this file at /root/modal_app.py, where parents[2] raises.
 GLOSSARIES = Path(__file__).resolve().parent.parent.parent / "shared" / "glossaries"
-MODEL = os.environ.get("DT_GEMINI_MODEL", "gemini-2.5-flash")  # read at deploy time, baked into the image env
+MODEL = os.environ.get("DT_GEMINI_MODEL", "gemini-3.5-flash-lite")  # eval 2026-12-02: CER 0.00, p95 2.4 s, no quota hits
 
 app = modal.App("desktop-translate")
 

@@ -16,8 +16,10 @@ API = "https://generativelanguage.googleapis.com/v1beta/models"
 
 SYSTEM = (
     "You read English text in screenshots of games and manga and translate it into natural Thai, "
-    "keeping meaning, tone and character voice. Return one item per text line (or speech bubble) in reading order. "
-    "box_2d is [ymin, xmin, ymax, xmax] of that text, normalised to 0-1000. "
+    "keeping meaning, tone and character voice. Return one item per printed line of text, in reading order: "
+    "never merge lines, even inside one speech bubble. box_2d is [ymin, xmin, ymax, xmax] of that single line, "
+    "normalised to 0-1000. When a sentence runs over several lines, translate it as a whole and split the Thai "
+    "across those lines so they read naturally in sequence. "
     "Ignore UI decorations, icons and stray symbols that are not words."
 )
 
@@ -51,7 +53,8 @@ def screen(
     w, h = img.size
     prompt = "Read and translate the text in this image."
     if context:
-        prompt += "\nPrevious lines (context only, do not return them):\n" + "\n".join(context)
+        # For meaning only: re-translating the same frame must still return every visible line.
+        prompt += "\nPrevious dialogue, for meaning only (still return every line visible in this image):\n" + "\n".join(context)
     if glossary:
         prompt += "\nUse these names/terms exactly:\n" + "\n".join(f"{en} = {th}" for en, th in glossary.terms.items())
     body = {
@@ -63,6 +66,8 @@ def screen(
         "generationConfig": {"responseMimeType": "application/json", "responseSchema": SCHEMA, "temperature": 0.2},
     }
     r = post(f"{API}/{model}:generateContent", body)
+    if r.status_code == 503:  # "model overloaded" is common on the free tier and usually clears at once
+        r = post(f"{API}/{model}:generateContent", body)
     if r.status_code == 429:
         raise QuotaExceeded()
     if r.status_code != 200:
