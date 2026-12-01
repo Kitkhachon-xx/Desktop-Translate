@@ -4,7 +4,7 @@ import sys
 import threading
 
 import httpx
-from PySide6.QtCore import QBuffer, QObject, QRect, QTimer, Signal
+from PySide6.QtCore import QBuffer, QObject, QRect, Signal
 from PySide6.QtGui import QAction, QGuiApplication
 from PySide6.QtWidgets import QApplication, QMenu, QStyle, QSystemTrayIcon
 
@@ -64,8 +64,7 @@ class App(QObject):
         if self.busy:
             return
         self.busy = True
-        self.hide_overlay()
-        QTimer.singleShot(100, self.capture)  # let the compositor drop the overlay before grabbing
+        self.capture()  # the overlay is excluded from capture, so it can stay up until the new result
 
     def capture(self) -> None:
         try:
