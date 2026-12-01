@@ -18,6 +18,9 @@ def test_translate_request_limits():
         TranslateRequest(lines=["a"], context=["c"] * 11)
     with pytest.raises(ValidationError):
         TranslateRequest(lines=[])
+    TranslateRequest(lines=["x" * 500])
+    with pytest.raises(ValidationError):
+        TranslateRequest(lines=["x" * 501])
 
 
 def test_confidence_range():

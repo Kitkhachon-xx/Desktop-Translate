@@ -66,3 +66,16 @@ def test_responses_validate():
 def test_bad_image_422(path):
     r = client.post(path, json={"image_b64": "not-an-image"}, headers=AUTH)
     assert r.status_code == 422
+
+
+@pytest.mark.parametrize("path", ["/translate", "/screen"])
+def test_unknown_glossary_404(path):
+    body = {"lines": ["Hi"]} if path == "/translate" else {"image_b64": png_b64()}
+    r = client.post(path, json={**body, "glossary_id": "nope"}, headers=AUTH)
+    assert r.status_code == 404
+    assert client.post(path, json={**body, "glossary_id": "pgr"}, headers=AUTH).status_code == 200
+
+
+def test_401_has_bearer_challenge():
+    r = client.post("/translate", json={"lines": ["Hi"]})
+    assert r.headers["www-authenticate"] == "Bearer"

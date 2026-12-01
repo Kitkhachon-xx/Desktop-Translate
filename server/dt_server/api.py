@@ -102,6 +102,8 @@ def make_app(
         for i in range(0, len(texts), MAX_LINES):
             chunk = TranslateRequest(lines=texts[i : i + MAX_LINES], context=req.context, glossary_id=req.glossary_id)
             translations += translate(chunk.model_dump())["translations"]
+        if len(translations) != len(lines):
+            raise RuntimeError("translation count does not match OCR lines")  # -> 502
         return ScreenResponse(lines=lines, translations=translations, elapsed_ms=ms(start))
 
     return app

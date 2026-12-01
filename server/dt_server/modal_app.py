@@ -58,12 +58,13 @@ class GpuService:
         from dt_contract.models import TranslateRequest
         from dt_server.translator import translate_lines
 
-        params = SamplingParams(temperature=0.2, max_tokens=4096)  # see max_model_len in load()
+        req = TranslateRequest.model_validate(req_json)
+        # ~160 tokens per Thai line + JSON overhead; a runaway reply can't burn 4096 tokens on one line.
+        params = SamplingParams(temperature=0.2, max_tokens=min(4096, 256 + 160 * len(req.lines)))
 
         def generate(messages: list[dict]) -> str:
             return self.llm.chat(messages, params)[0].outputs[0].text
 
-        req = TranslateRequest.model_validate(req_json)
         return translate_lines(req, generate, cache, Path("/glossaries"), MODEL_REV).model_dump()
 
 
