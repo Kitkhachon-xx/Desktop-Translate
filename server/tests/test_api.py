@@ -137,3 +137,12 @@ def test_empty_token_refused(fakes):
 @pytest.mark.parametrize("path", ["/openapi.json", "/docs", "/redoc"])
 def test_docs_routes_disabled(client, path):
     assert client.get(path).status_code == 404
+
+
+def test_screen_translation_count_mismatch_502(fakes):
+    def short(req):
+        return {"translations": [], "cached": [], "elapsed_ms": 0}
+
+    client = TestClient(make_app(fakes.ocr, short, "secret", GLOSSARIES), raise_server_exceptions=False)
+    r = client.post("/screen", json={"image_b64": png_b64()}, headers=AUTH)
+    assert r.status_code == 502

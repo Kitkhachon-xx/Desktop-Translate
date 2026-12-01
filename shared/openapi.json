@@ -229,6 +229,7 @@
           },
           "lines": {
             "items": {
+              "maxLength": 500,
               "type": "string"
             },
             "maxItems": 50,

@@ -3,6 +3,7 @@ import base64
 import binascii
 import io
 import os
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from PIL import Image, UnidentifiedImageError
@@ -23,7 +24,15 @@ from dt_contract.models import (
 def check_token(authorization: str | None = Header(None)) -> None:
     # Read env per request so tests (and a running mock) can change it.
     if authorization != f"Bearer {os.environ.get('DT_API_TOKEN', 'dev-token')}":
-        raise HTTPException(401, "invalid or missing token")
+        raise HTTPException(401, "invalid or missing token", headers={"WWW-Authenticate": "Bearer"})
+
+
+GLOSSARIES = Path(__file__).resolve().parent.parent / "glossaries"
+
+
+def check_glossary(glossary_id: str | None) -> None:
+    if glossary_id is not None and not (GLOSSARIES / f"{glossary_id}.json").is_file():
+        raise HTTPException(404, f"glossary not found: {glossary_id}")
 
 
 app = FastAPI(title="Desktop-Translate mock")
@@ -50,6 +59,7 @@ def ocr(req: OcrRequest) -> OcrResponse:
 
 @app.post("/translate", dependencies=auth)
 def translate(req: TranslateRequest) -> TranslateResponse:
+    check_glossary(req.glossary_id)
     return TranslateResponse(
         translations=[f"[TH] {line}" for line in req.lines],
         cached=[False] * len(req.lines),
@@ -59,6 +69,7 @@ def translate(req: TranslateRequest) -> TranslateResponse:
 
 @app.post("/screen", dependencies=auth)
 def screen(req: ScreenRequest) -> ScreenResponse:
+    check_glossary(req.glossary_id)
     lines = canned_lines(req.image_b64)
     return ScreenResponse(
         lines=lines, translations=[f"[TH] {l.text}" for l in lines], elapsed_ms=0

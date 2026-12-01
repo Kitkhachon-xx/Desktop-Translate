@@ -1,5 +1,9 @@
 """Request/response shapes shared by the server and every client."""
+from typing import Annotated
+
 from pydantic import BaseModel, ConfigDict, Field
+
+Line = Annotated[str, Field(max_length=500)]  # one OCR line; longer means a bad region or abuse
 
 
 class Box(BaseModel):
@@ -25,7 +29,7 @@ class OcrResponse(BaseModel):
 
 
 class TranslateRequest(BaseModel):
-    lines: list[str] = Field(min_length=1, max_length=50)
+    lines: list[Line] = Field(min_length=1, max_length=50)
     context: list[str] = Field(default=[], max_length=10)
     glossary_id: str | None = None
 
