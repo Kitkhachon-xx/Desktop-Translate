@@ -109,40 +109,6 @@
         "title": "OcrLine",
         "type": "object"
       },
-      "OcrRequest": {
-        "properties": {
-          "image_b64": {
-            "title": "Image B64",
-            "type": "string"
-          }
-        },
-        "required": [
-          "image_b64"
-        ],
-        "title": "OcrRequest",
-        "type": "object"
-      },
-      "OcrResponse": {
-        "properties": {
-          "elapsed_ms": {
-            "title": "Elapsed Ms",
-            "type": "integer"
-          },
-          "lines": {
-            "items": {
-              "$ref": "#/components/schemas/OcrLine"
-            },
-            "title": "Lines",
-            "type": "array"
-          }
-        },
-        "required": [
-          "lines",
-          "elapsed_ms"
-        ],
-        "title": "OcrResponse",
-        "type": "object"
-      },
       "ScreenRequest": {
         "properties": {
           "context": {
@@ -203,74 +169,6 @@
           "elapsed_ms"
         ],
         "title": "ScreenResponse",
-        "type": "object"
-      },
-      "TranslateRequest": {
-        "properties": {
-          "context": {
-            "default": [],
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 10,
-            "title": "Context",
-            "type": "array"
-          },
-          "glossary_id": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Glossary Id"
-          },
-          "lines": {
-            "items": {
-              "maxLength": 500,
-              "type": "string"
-            },
-            "maxItems": 50,
-            "minItems": 1,
-            "title": "Lines",
-            "type": "array"
-          }
-        },
-        "required": [
-          "lines"
-        ],
-        "title": "TranslateRequest",
-        "type": "object"
-      },
-      "TranslateResponse": {
-        "properties": {
-          "cached": {
-            "items": {
-              "type": "boolean"
-            },
-            "title": "Cached",
-            "type": "array"
-          },
-          "elapsed_ms": {
-            "title": "Elapsed Ms",
-            "type": "integer"
-          },
-          "translations": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Translations",
-            "type": "array"
-          }
-        },
-        "required": [
-          "translations",
-          "cached",
-          "elapsed_ms"
-        ],
-        "title": "TranslateResponse",
         "type": "object"
       },
       "ValidationError": {
@@ -339,44 +237,6 @@
         "summary": "Health"
       }
     },
-    "/ocr": {
-      "post": {
-        "operationId": "ocr_ocr_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/OcrRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OcrResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Ocr"
-      }
-    },
     "/screen": {
       "post": {
         "operationId": "screen_screen_post",
@@ -413,44 +273,6 @@
           }
         },
         "summary": "Screen"
-      }
-    },
-    "/translate": {
-      "post": {
-        "operationId": "translate_translate_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TranslateRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TranslateResponse"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Translate"
       }
     }
   }

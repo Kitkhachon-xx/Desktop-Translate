@@ -5,22 +5,15 @@ import pytest
 from pydantic import ValidationError
 
 from dt_contract.export import build_openapi
-from dt_contract.models import Box, Glossary, OcrLine, TranslateRequest
+from dt_contract.models import Box, Glossary, OcrLine, ScreenRequest
 
 SHARED = Path(__file__).parent.parent
 
 
-def test_translate_request_limits():
-    TranslateRequest(lines=["a"] * 50, context=["c"] * 10)
+def test_screen_request_context_limit():
+    ScreenRequest(image_b64="x", context=["c"] * 10)
     with pytest.raises(ValidationError):
-        TranslateRequest(lines=["a"] * 51)
-    with pytest.raises(ValidationError):
-        TranslateRequest(lines=["a"], context=["c"] * 11)
-    with pytest.raises(ValidationError):
-        TranslateRequest(lines=[])
-    TranslateRequest(lines=["x" * 500])
-    with pytest.raises(ValidationError):
-        TranslateRequest(lines=["x" * 501])
+        ScreenRequest(image_b64="x", context=["c"] * 11)
 
 
 def test_confidence_range():
@@ -44,7 +37,7 @@ def test_openapi_up_to_date():
     assert build_openapi() == committed
     doc = json.loads(committed)
     assert doc["openapi"].startswith("3.1")
-    assert set(doc["paths"]) == {"/ocr", "/translate", "/screen", "/health"}
+    assert set(doc["paths"]) == {"/screen", "/health"}
 
 
 def test_health_schema():

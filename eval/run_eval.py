@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "server"))
-from dt_server.metrics import cer  # noqa: E402  torch-free, unlike dt_server.ocr
+from dt_server.metrics import cer  # noqa: E402
 
 MAX_CER, MAX_P95_MS, MIN_IOU = 0.10, 3000, 0.3
 

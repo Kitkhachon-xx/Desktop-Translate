@@ -1,4 +1,4 @@
-"""Torch-free metrics, importable by the eval script without loading the OCR stack."""
+"""Metrics for the eval script."""
 
 
 def cer(pred: str, truth: str) -> float:

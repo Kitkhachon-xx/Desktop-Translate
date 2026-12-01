@@ -10,26 +10,14 @@ from fastapi import FastAPI
 from dt_contract.models import (
     Glossary,
     Health,
-    OcrRequest,
-    OcrResponse,
     ScreenRequest,
     ScreenResponse,
-    TranslateRequest,
-    TranslateResponse,
 )
 
 OUT = Path(__file__).parent.parent / "openapi.json"
 
 # Route stubs only describe the contract; the real handlers live in server/ and shared/mock/.
 app = FastAPI(title="Desktop-Translate API", version="0.1.0")
-
-
-@app.post("/ocr")
-def ocr(req: OcrRequest) -> OcrResponse: ...
-
-
-@app.post("/translate")
-def translate(req: TranslateRequest) -> TranslateResponse: ...
 
 
 @app.post("/screen")

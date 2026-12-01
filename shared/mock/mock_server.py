@@ -12,12 +12,8 @@ from dt_contract.models import (
     Box,
     Health,
     OcrLine,
-    OcrRequest,
-    OcrResponse,
     ScreenRequest,
     ScreenResponse,
-    TranslateRequest,
-    TranslateResponse,
 )
 
 
@@ -50,21 +46,6 @@ def canned_lines(image_b64: str) -> list[OcrLine]:
 @app.get("/health")
 def health() -> Health:
     return Health(ok=True)
-
-
-@app.post("/ocr", dependencies=auth)
-def ocr(req: OcrRequest) -> OcrResponse:
-    return OcrResponse(lines=canned_lines(req.image_b64), elapsed_ms=0)
-
-
-@app.post("/translate", dependencies=auth)
-def translate(req: TranslateRequest) -> TranslateResponse:
-    check_glossary(req.glossary_id)
-    return TranslateResponse(
-        translations=[f"[TH] {line}" for line in req.lines],
-        cached=[False] * len(req.lines),
-        elapsed_ms=0,
-    )
 
 
 @app.post("/screen", dependencies=auth)

@@ -63,7 +63,7 @@ def test_context_keeps_last_10_lines_and_clears():
 
 
 @pytest.mark.parametrize("status,needle", [
-    (401, "token"), (404, "glossary"), (413, "too large"), (422, "rejected"), (502, "502"),
+    (401, "token"), (404, "glossary"), (413, "too large"), (422, "rejected"), (429, "quota"), (502, "502"),
 ])
 def test_http_errors_map_to_readable_message(status, needle):
     t = Translator(fake(lambda req: httpx.Response(status, json={"detail": "x"})), "tok", "pgr")
