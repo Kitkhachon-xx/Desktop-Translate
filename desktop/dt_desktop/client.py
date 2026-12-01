@@ -34,7 +34,7 @@ class Translator:
                 "/screen", json=req.model_dump(), headers={"Authorization": f"Bearer {self.token}"}
             )
         except httpx.TimeoutException:
-            raise ApiError("Server timed out (the first call after idle can take a minute, try again)")
+            raise ApiError("Server timed out (the first call after idle can take a few minutes, try again)")
         except httpx.HTTPError as e:
             raise ApiError(f"Cannot reach server: {e}")
         if r.status_code != 200:

@@ -115,7 +115,12 @@ class App(QObject):
 def main() -> None:
     qt = QApplication(sys.argv)
     qt.setQuitOnLastWindowClosed(False)  # closing the selector must not quit the tray app
-    http = httpx.Client(base_url=os.environ.get("DT_API_URL", "http://127.0.0.1:8787"), timeout=60)
+    # Modal answers requests running past 150 s (GPU cold start) with 303 to a result URL; follow it.
+    http = httpx.Client(
+        base_url=os.environ.get("DT_API_URL", "http://127.0.0.1:8787"),
+        timeout=httpx.Timeout(10, read=200),
+        follow_redirects=True,
+    )
     translator = Translator(
         http, os.environ.get("DT_API_TOKEN", "dev-token"), os.environ.get("DT_GLOSSARY", "pgr") or None
     )

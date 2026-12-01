@@ -2,7 +2,7 @@
 
 Translates English text on screen into Thai and keeps the context, for game story dialogue (e.g. *Punishing: Gray Raven*) and English manga read online. Press a hotkey, select a region, and the Thai translation is drawn over the original text.
 
-> **Status:** P0 (contract) and P1 (server) code done and tested locally; first Modal deploy pending.
+> **Status:** server deployed on Modal (T4, Typhoon 2 3B) and the Windows PC app works against it. Eval 2026-12-01: CER 0.098 (pass), warm p95 5.5 s (target 3 s, not met yet).
 
 ## How it works
 
@@ -11,9 +11,9 @@ Client (PC / Chrome ext / Android)
   │  screenshot of the selected region
   ▼
 Modal gateway (FastAPI, CPU, bearer token)
-  └─► GpuService (L4, one container)
+  └─► GpuService (T4, one container)
         ├─ ocr:       DBNet detection (CPU) → thai-trocr recognition (GPU)
-        └─ translate: Typhoon 2 8B (FP8, vLLM) + previous lines + glossary
+        └─ translate: Typhoon 2 3B (fp16, vLLM) + previous lines + glossary
   ▼
 Thai lines + boxes → client draws the overlay
 ```
