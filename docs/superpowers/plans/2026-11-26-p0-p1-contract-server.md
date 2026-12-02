@@ -1,5 +1,7 @@
 # P0 + P1: Contract & Server Implementation Plan
 
+> **Update 2026-12-02:** the GPU design in this document (vLLM, Typhoon 2, thai-trocr, L4/T4) was replaced by one Gemini call per screenshot behind a CPU-only Modal gateway; see `README.md`. Kept as history of the original plan.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Ship the shared API contract, mock server, synthetic test fixtures, per-folder CI and a Modal-hosted FastAPI server that does OCR and context-aware EN→TH translation on one L4 GPU container, all inside Modal's free tier.

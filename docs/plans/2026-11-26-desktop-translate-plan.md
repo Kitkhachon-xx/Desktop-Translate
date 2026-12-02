@@ -1,5 +1,7 @@
 # Desktop-Translate — Plan (2026-11-26)
 
+> **Update 2026-12-02:** the GPU design in this document (vLLM, Typhoon 2, thai-trocr, L4/T4) was replaced by one Gemini call per screenshot behind a CPU-only Modal gateway; see `README.md`. Kept as history of the original plan.
+
 ## Summary
 A cross-platform tool that translates English text on screen into Thai while keeping context and meaning, for game story dialogue (e.g. PGR) and English manga read online. Clients (PC, Chrome extension, Android) capture a screen region and send it to one FastAPI service on Modal that does OCR + context-aware translation, then draw the Thai text as an overlay over the original. Everything must run inside Modal's free tier.
 
