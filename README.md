@@ -1,8 +1,107 @@
 # Desktop-Translate
 
-Translates English text on screen into Thai and keeps the context, for game story dialogue (e.g. *Punishing: Gray Raven*) and English manga read online. Press a hotkey, select a region, and the Thai translation is drawn over the original text.
+Translates English text on your screen into Thai and keeps the story context. Made for game dialogue (e.g. *Punishing: Gray Raven*) and English manga read online: press a hotkey, drag a frame around the text, and the Thai translation is drawn over the original.
 
-> **Status:** server and Windows PC app work end to end. Eval 2026-12-02 on the deployed server (30 synthetic images): CER 0.000, warm p95 2.35 s, no failures. Not yet tried: real game/manga screenshots, Chrome extension, Android app.
+> **Status:** the server and the Windows PC app work end to end. Eval on the deployed server (30 synthetic images): CER 0.000, warm p95 2.35 s, no failures. Not yet tried: real game/manga screenshots, Chrome extension, Android app.
+
+## Quick start (Windows)
+
+**What you need:** Windows 10/11, a free [Google AI Studio](https://aistudio.google.com/apikey) account and a free [Modal](https://modal.com) account (the server runs on Modal's free credit, translation runs on Google's free tier). There is no installer yet: you run it from source with one command.
+
+> **Already have a server URL and token from someone running one?** Do step 1, 2 and 5 only (skip 3 and 4).
+
+1. **Install the tools** (PowerShell):
+   ```powershell
+   winget install --id Git.Git
+   winget install --id astral-sh.uv
+   ```
+   Open a new PowerShell window afterwards.
+2. **Get the code.** The repository is currently private: ask the owner to add you (git will then ask you to sign in to GitHub), or ask for a zip and unpack it.
+   ```powershell
+   git clone https://github.com/Kitkhachon-xx/Desktop-Translate.git
+   cd Desktop-Translate
+   ```
+3. **Create your own server** (once, about 5 minutes):
+   1. In the Modal dashboard set a **usage limit of $30** (Settings → Usage & billing).
+   2. Create a Gemini API key at <https://aistudio.google.com/apikey>.
+   3. Log in and create the two secrets (choose any long random text as the token):
+      ```powershell
+      cd server
+      uv run modal setup
+      uv run modal secret create dt-auth DT_API_TOKEN=<any long random token>
+      uv run modal secret create gemini GEMINI_API_KEY=<your Gemini key>
+      ```
+   4. Deploy it (use this exact form; deploying the file path breaks the container imports):
+      ```powershell
+      uv run modal deploy -m dt_server.modal_app
+      cd ..
+      ```
+      The last lines print your server URL, like `https://<name>--desktop-translate-web.us-east.modal.run`.
+4. **Save the URL and token** where the launcher looks for them (never put them in the repo):
+   ```powershell
+   mkdir $HOME\.dt-translate -Force
+   Set-Content -NoNewline $HOME\.dt-translate\url   "https://<your-modal-url>"
+   Set-Content -NoNewline $HOME\.dt-translate\token "<the same token>"
+   ```
+5. **Run it**, from the repo folder (or double-click `run.cmd`):
+   ```powershell
+   .\run.cmd
+   ```
+   The first run installs the Python environment (a few minutes); later runs start in seconds. A small icon appears in the system tray.
+
+## Using it
+
+| Key | What it does |
+|---|---|
+| **Ctrl+Alt+T** | Translate the remembered region. The first time (or after a reset) you drag a frame around the text. |
+| **Ctrl+Alt+R** | Choose a new region (also forgets the earlier dialogue). |
+| **Esc** | Hide the translation (only while it is showing, so your game keeps its own Esc). |
+
+Right-click the tray icon to choose a region or quit.
+
+**Tips**
+- Run the game in **borderless or windowed** mode. Exclusive fullscreen hides the overlay.
+- Drag the frame **tightly around the text box** you want (a dialogue box, one speech bubble, a page of captions). A smaller frame is faster and more accurate.
+- For game dialogue, keep the same frame and press **Ctrl+Alt+T** again for each new line: the previous lines are sent as context so names and tone stay consistent.
+- Use **Ctrl+Alt+R** when the scene or the page changes.
+- Names and terms: add them to a glossary (see below) so they are always translated the same way.
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| "Missing DT_API_URL / DT_API_TOKEN" when starting | Do step 4: both files must exist in `%USERPROFILE%\.dt-translate\`. |
+| Tray message "Invalid API token" | The token in `~\.dt-translate\token` must equal the `DT_API_TOKEN` you put in the `dt-auth` secret. After changing the secret, run `modal deploy` again. |
+| "Cannot reach server" | Check the URL in `~\.dt-translate\url` and your internet connection; open `<url>/health` in a browser, it should show `{"ok":true}`. |
+| "Free translation quota used up" | Gemini's free tier limits requests per minute and per day. Wait a minute and press the hotkey again. |
+| "Ctrl+Alt+T is already used by another app" | Another copy is running or another program owns the key. `run.cmd` closes old copies; otherwise close the other program. |
+| Nothing appears over the game | Switch the game to borderless/windowed. |
+| Some lines are missing or wrong | Drag a tighter frame around just the text; make sure the text is not covered by effects. |
+| First press after a long pause is slower | The small server container wakes up (a few seconds). |
+
+## Limits and privacy
+
+- **Windows only** for now. The Chrome extension (manga) and the Android app are planned, not built.
+- **English → Thai only.** Quality depends on the Gemini model; stylised fonts and very small text read worse.
+- **Free-tier limits.** Requests per minute/day are capped by Google. Speed varies: about 2 s typically, sometimes 3 s or more.
+- **Privacy.** Each screenshot of the frame you select is sent to your Modal server and then to Google's Gemini API. On the free tier Google may use what you send to improve its models, so do not translate anything private. Only the region you select is captured, and only when you press the hotkey.
+- **Your own server.** The URL and token are private to you. Keep the token secret: anyone with both can spend your Gemini quota.
+
+## Glossaries
+
+Name and term lists per game or series live in `shared/glossaries/<id>.json`:
+
+```json
+{ "id": "pgr", "name": "Punishing: Gray Raven", "terms": { "Lucia": "ลูเซีย" } }
+```
+
+Add a file for a new game or manga series, deploy again (the glossaries ship with the server), and start the app with that id:
+
+```powershell
+$env:DT_GLOSSARY = "<id>"; .\run.cmd
+```
+
+The default is `pgr`.
 
 ## How it works
 
@@ -18,82 +117,55 @@ Modal gateway (FastAPI, 1 CPU, bearer token; checks size, image, glossary)
 Thai lines + boxes → client draws the overlay
 ```
 
-No GPU: the gateway is a small CPU function (starts in seconds, fits Modal's free $30/month), and Gemini runs on Google's free tier. The free tier is rate-limited per minute and per day; when it runs out the server answers 429 and the PC app shows "quota used up". On the free tier Google may use what you send to improve its models.
+No GPU: the gateway is a small CPU function (starts in seconds, fits Modal's free $30/month), and Gemini runs on Google's free tier. When the free tier runs out the server answers 429 and the PC app shows "quota used up".
 
-## Platforms and phases
+---
 
-| Phase | Part | Folder | Branch |
+## For developers
+
+### Platforms and phases
+
+| Phase | Part | Folder | State |
 |---|---|---|---|
-| P0 | API contract, mock server, test fixtures, CI | `shared/`, `tests/fixtures/` | `feat/contract` |
-| P1 | Server: Gemini OCR + translation behind a Modal gateway | `server/` | `feat/gemini` |
-| P2 | PC app (Windows, PySide6) | `desktop/` | `feat/desktop-overlay` |
-| P3 | Chrome extension for manga | `extension/` | `feat/extension` |
-| P4 | Android app (Kotlin overlay) | `android/` | `feat/android` |
+| P0 | API contract, mock server, test fixtures, CI | `shared/`, `tests/fixtures/` | done |
+| P1 | Server: Gemini OCR + translation behind a Modal gateway | `server/` | done |
+| P2 | PC app (Windows, PySide6) | `desktop/` | done |
+| P3 | Chrome extension for manga | `extension/` | planned |
+| P4 | Android app (Kotlin overlay) | `android/` | planned |
 
 Branch flow: `feat/*` → `dev` → `main`. Progress lives on the GitHub Project **Desktop-Translate Board**.
 
-## Documents
+### Documents
 
-- Product plan and decisions: [`docs/plans/2026-11-26-desktop-translate-plan.md`](docs/plans/2026-11-26-desktop-translate-plan.md)
+- Product plan and decisions (the GPU-era parts are superseded): [`docs/plans/2026-11-26-desktop-translate-plan.md`](docs/plans/2026-11-26-desktop-translate-plan.md)
 - Task-level plan for P0 + P1: [`docs/superpowers/plans/2026-11-26-p0-p1-contract-server.md`](docs/superpowers/plans/2026-11-26-p0-p1-contract-server.md)
 - Rules for AI agents working in this repo: [`AGENTS.md`](AGENTS.md)
 
-## Setup
+### Tests and the mock server
 
-Requirements: Python 3.11 via [`uv`](https://docs.astral.sh/uv/), a Modal account, a Google AI Studio API key.
+Requires Python 3.11 via [`uv`](https://docs.astral.sh/uv/).
 
 ```bash
-# run the tests for one module
-cd shared && uv run --python 3.11 pytest -q
+# tests, one module at a time
+cd shared  && uv run --python 3.11 pytest -q
+cd server  && uv run --python 3.11 pytest -q
+cd desktop && uv run --python 3.11 pytest -q
+uv run --project server pytest -q eval
 
-# run the mock server for client development (no Modal credit used)
+# mock server for client development (no Modal credit, no Gemini quota)
 cd shared && uv run uvicorn mock.mock_server:app --port 8787
 ```
 
-### Run the PC app (Windows)
+Run the PC app against the mock: `$env:DT_API_URL="http://127.0.0.1:8787"; $env:DT_API_TOKEN="dev-token"; .\run.cmd`.
 
-One time: save the server URL and API token (never commit them) in `~\.dt-translate\`:
+If your checkout lives in OneDrive, set `UV_PROJECT_ENVIRONMENT` to a folder outside it (OneDrive locks `.venv` files); `run.cmd` already does this for the PC app.
 
-```powershell
-mkdir $HOME\.dt-translate -Force
-Set-Content -NoNewline $HOME\.dt-translate\url   "https://<your-modal-url>"
-Set-Content -NoNewline $HOME\.dt-translate\token "<your DT_API_TOKEN>"
-```
-
-Then, every time, from the repo root (or just double-click `run.cmd`):
+### Check a deployed server
 
 ```powershell
-.\run.cmd
+cd server
+$env:DT_API_TOKEN = Get-Content $HOME\.dt-translate\token
+uv run python ../eval/run_eval.py --url <modal-url> --token-env DT_API_TOKEN --set synthetic
 ```
 
-It creates the virtualenv on the first run (outside OneDrive), stops any old instance so the hotkeys are free, and starts the tray app. For development without the real server, run the mock (`cd shared; uv run uvicorn mock.mock_server:app --port 8787`) and set `$env:DT_API_URL="http://127.0.0.1:8787"; $env:DT_API_TOKEN="dev-token"` before `.\run.cmd`.
-
-- **Ctrl+Alt+T**: translate the remembered region (asks for a region the first time).
-- **Ctrl+Alt+R**: select a new region (also resets the dialogue context).
-- **Esc**: hide the overlay. Right-click the tray icon to select a region or quit.
-- Run the game in **borderless or windowed** mode; exclusive fullscreen hides the overlay.
-
-### Deploy the server (owner only)
-
-1. Set a **$30 usage limit** in the Modal dashboard.
-2. Create an API key at <https://aistudio.google.com/apikey>.
-3. Create the Modal secrets (PowerShell, in `server/`):
-   ```powershell
-   uv run modal secret create dt-auth DT_API_TOKEN=<any long random token>
-   uv run modal secret create gemini GEMINI_API_KEY=<AI Studio key>
-   ```
-4. Deploy in module mode (deploying the file path breaks the container imports):
-   ```powershell
-   uv run modal deploy -m dt_server.modal_app
-   ```
-5. Check it: `uv run python ../eval/run_eval.py --url <modal-url> --token-env DT_API_TOKEN --set synthetic`
-
-## Glossaries
-
-Name and term lists per game/series live in `shared/glossaries/<id>.json`:
-
-```json
-{ "id": "pgr", "name": "Punishing: Gray Raven", "terms": { "Lucia": "ลูเซีย" } }
-```
-
-Add a file to support a new game or manga series, then pass its `glossary_id` from the client.
+The eval sends the 30 synthetic images (`tests/fixtures/synthetic/`) and gates on mean CER ≤ 0.10 and warm p95 ≤ 3 s. It pauses between requests (`--pace`) to stay inside Gemini's per-minute limit.
