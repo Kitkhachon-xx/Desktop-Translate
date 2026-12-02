@@ -52,16 +52,21 @@ cd shared && uv run uvicorn mock.mock_server:app --port 8787
 
 ### Run the PC app (Windows)
 
-```powershell
-# terminal 1: the mock server (or skip it and point the app at the real server below)
-cd shared; uv run uvicorn mock.mock_server:app --port 8787
+One time: save the server URL and API token (never commit them) in `~\.dt-translate\`:
 
-# terminal 2: the tray app (defaults: http://127.0.0.1:8787, token dev-token, glossary pgr)
-cd desktop
-# real server instead of the mock:
-# $env:DT_API_URL="https://<your-modal-url>"; $env:DT_API_TOKEN=Get-Content "$HOME\.dt-translate\token"
-uv run python -m dt_desktop
+```powershell
+mkdir $HOME\.dt-translate -Force
+Set-Content -NoNewline $HOME\.dt-translate\url   "https://<your-modal-url>"
+Set-Content -NoNewline $HOME\.dt-translate\token "<your DT_API_TOKEN>"
 ```
+
+Then, every time, from the repo root (or just double-click `run.cmd`):
+
+```powershell
+.\run.cmd
+```
+
+It creates the virtualenv on the first run (outside OneDrive), stops any old instance so the hotkeys are free, and starts the tray app. For development without the real server, run the mock (`cd shared; uv run uvicorn mock.mock_server:app --port 8787`) and set `$env:DT_API_URL="http://127.0.0.1:8787"; $env:DT_API_TOKEN="dev-token"` before `.\run.cmd`.
 
 - **Ctrl+Alt+T**: translate the remembered region (asks for a region the first time).
 - **Ctrl+Alt+R**: select a new region (also resets the dialogue context).
