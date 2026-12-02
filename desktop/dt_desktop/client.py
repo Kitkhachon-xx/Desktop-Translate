@@ -11,6 +11,7 @@ HINTS = {
     404: "Unknown glossary (check DT_GLOSSARY)",
     413: "Region too large, select a smaller one",
     422: "Server rejected the image",
+    429: "Free translation quota used up, wait a minute and try again",
 }
 
 
@@ -34,11 +35,11 @@ class Translator:
                 "/screen", json=req.model_dump(), headers={"Authorization": f"Bearer {self.token}"}
             )
         except httpx.TimeoutException:
-            raise ApiError("Server timed out (the first call after idle can take a few minutes, try again)")
+            raise ApiError("Server timed out (try again)")
         except httpx.HTTPError as e:
             raise ApiError(f"Cannot reach server: {e}")
         if r.status_code != 200:
             raise ApiError(f"{HINTS.get(r.status_code, 'Server error')} [{r.status_code}]")
         resp = ScreenResponse.model_validate_json(r.content)
-        self.context.extend(line.text for line in resp.lines)
+        self.context.extend(t for t in (line.text for line in resp.lines) if t not in self.context)  # same frame twice
         return resp

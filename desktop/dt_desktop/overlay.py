@@ -1,4 +1,7 @@
 """Region selector and the click-through overlay that draws Thai text over each OCR line."""
+import ctypes
+import sys
+
 from PySide6.QtCore import QPoint, QRect, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QGuiApplication, QPainter
 from PySide6.QtWidgets import QWidget
@@ -8,6 +11,13 @@ from dt_contract.models import Box, ScreenResponse
 MIN_PX = 8
 MAX_PX = 40
 FAMILIES = ["Leelawadee UI", "Tahoma"]
+WDA_EXCLUDEFROMCAPTURE = 0x11  # Windows 10 2004+
+
+
+def exclude_from_capture(widget: QWidget) -> None:
+    """Screen grabs skip this window, so the overlay never ends up in the image sent to OCR."""
+    if sys.platform == "win32":
+        ctypes.windll.user32.SetWindowDisplayAffinity(int(widget.winId()), WDA_EXCLUDEFROMCAPTURE)
 
 
 def to_logical(box: Box, dpr: float) -> QRect:
@@ -34,6 +44,7 @@ class Overlay(QWidget):
                          | Qt.WindowTransparentForInput)
         self.setAttribute(Qt.WA_TranslucentBackground)
         self.setAttribute(Qt.WA_ShowWithoutActivating)
+        exclude_from_capture(self)
         self.items: list[tuple[QRect, str]] = []
 
     def show_result(self, region: QRect, dpr: float, resp: ScreenResponse) -> None:
@@ -63,6 +74,8 @@ class RegionSelector(QWidget):
         self.start = self.end = QPoint()
 
     def open(self) -> None:
+        if sys.platform == "win32":
+            ctypes.windll.user32.ClipCursor(None)  # games confine the cursor to their window; free it to drag
         self.start = self.end = QPoint()
         self.setGeometry(QGuiApplication.primaryScreen().virtualGeometry())
         self.show()

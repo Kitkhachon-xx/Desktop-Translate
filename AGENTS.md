@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Screen-translation tool, English → Thai: Modal-hosted FastAPI server (OCR + LLM) plus PC, Chrome-extension and Android clients. Read `README.md` for the layout.
+Screen-translation tool, English → Thai: Modal-hosted FastAPI gateway that sends each screenshot to Gemini (OCR + translation in one call), plus PC, Chrome-extension and Android clients. Read `README.md` for the layout.
 
 ## Before you start a task
 
@@ -13,8 +13,8 @@ Screen-translation tool, English → Thai: Modal-hosted FastAPI server (OCR + LL
 
 - **Test-first, always.** Write the failing test, watch it go red, implement, watch it go green. A task is deliverable only when every test in its folder passes locally (`uv run --python 3.11 pytest -q`).
 - **Contract is the source of truth.** Request/response shapes come from `shared/dt_contract/models.py`. When a model changes, regenerate `shared/openapi.json` (`uv run python -m dt_contract.export`) in the same commit.
-- **Modal costs real credit.** Run `modal deploy`, `modal run` or any `@pytest.mark.modal` test only after the user approves in chat. Use fakes and the mock server (`shared/mock/`) everywhere else. GPU settings stay `gpu="T4"`, `max_containers=1`, `scaledown_window=120`; OCR recognition shares the single T4 `GpuService` container — never add a second GPU class.
-- Secrets come from Modal Secret `dt-auth` / env `DT_API_TOKEN`; keep them out of the repo.
+- **Deploys and live calls cost credit or quota.** Run `modal deploy`, `modal run`, any `@pytest.mark.modal` test or a live Gemini call only after the user approves in chat. Use fakes and the mock server (`shared/mock/`) everywhere else. The server stays a CPU-only Modal function; do not add GPU classes.
+- Secrets come from Modal Secrets `dt-auth` (`DT_API_TOKEN`) and `gemini` (`GEMINI_API_KEY`); keep them out of the repo.
 - A shortcut with a known limit gets a comment: `# shortcut: <limit>, <when to upgrade>`.
 - If the plan leaves a decision open that changes behaviour the user would notice (model swap, metric miss, contract change), stop and report it instead of choosing.
 

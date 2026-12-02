@@ -62,8 +62,16 @@ def test_context_keeps_last_10_lines_and_clears():
     assert json.loads(seen[-1].content)["context"] == []
 
 
+def test_retranslating_same_frame_does_not_repeat_context():
+    same = {"box": {"x": 0, "y": 0, "w": 1, "h": 1}, "text": "Hi.", "confidence": 1}
+    t = Translator(fake(lambda req: httpx.Response(200, json={"lines": [same], "translations": ["t"], "elapsed_ms": 0})), "tok", None)
+    t.translate(b"a")
+    t.translate(b"a")
+    assert list(t.context) == ["Hi."]
+
+
 @pytest.mark.parametrize("status,needle", [
-    (401, "token"), (404, "glossary"), (413, "too large"), (422, "rejected"), (502, "502"),
+    (401, "token"), (404, "glossary"), (413, "too large"), (422, "rejected"), (429, "quota"), (502, "502"),
 ])
 def test_http_errors_map_to_readable_message(status, needle):
     t = Translator(fake(lambda req: httpx.Response(status, json={"detail": "x"})), "tok", "pgr")

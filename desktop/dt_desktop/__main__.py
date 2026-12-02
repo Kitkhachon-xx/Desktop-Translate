@@ -4,7 +4,7 @@ import sys
 import threading
 
 import httpx
-from PySide6.QtCore import QBuffer, QObject, QRect, QTimer, Signal
+from PySide6.QtCore import QBuffer, QObject, QRect, Signal
 from PySide6.QtGui import QAction, QGuiApplication
 from PySide6.QtWidgets import QApplication, QMenu, QStyle, QSystemTrayIcon
 
@@ -64,8 +64,7 @@ class App(QObject):
         if self.busy:
             return
         self.busy = True
-        self.hide_overlay()
-        QTimer.singleShot(100, self.capture)  # let the compositor drop the overlay before grabbing
+        self.capture()  # the overlay is excluded from capture, so it can stay up until the new result
 
     def capture(self) -> None:
         try:
@@ -115,12 +114,7 @@ class App(QObject):
 def main() -> None:
     qt = QApplication(sys.argv)
     qt.setQuitOnLastWindowClosed(False)  # closing the selector must not quit the tray app
-    # Modal answers requests running past 150 s (GPU cold start) with 303 to a result URL; follow it.
-    http = httpx.Client(
-        base_url=os.environ.get("DT_API_URL", "http://127.0.0.1:8787"),
-        timeout=httpx.Timeout(10, read=200),
-        follow_redirects=True,
-    )
+    http = httpx.Client(base_url=os.environ.get("DT_API_URL", "http://127.0.0.1:8787"), timeout=60)
     translator = Translator(
         http, os.environ.get("DT_API_TOKEN", "dev-token"), os.environ.get("DT_GLOSSARY", "pgr") or None
     )

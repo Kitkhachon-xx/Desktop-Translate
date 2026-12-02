@@ -45,7 +45,7 @@ def test_image_cer_matches_by_iou():
 def test_gate_fails_on_mock(mock_url, tmp_path, monkeypatch):
     monkeypatch.setenv("DT_API_TOKEN", "dev-token")
     code = run_eval.main(["--url", mock_url, "--token-env", "DT_API_TOKEN", "--set", "synthetic",
-                          "--out-dir", str(tmp_path)])
+                          "--out-dir", str(tmp_path), "--pace", "0"])
     assert code != 0  # mock always answers "HELLO" over the whole image -> CER 1.0
     [report] = tmp_path.glob("*-synthetic.md")
     text = report.read_text(encoding="utf-8")

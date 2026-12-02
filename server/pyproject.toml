@@ -1,23 +1,19 @@
 [project]
 name = "dt-server"
 version = "0.1.0"
-description = "Desktop-Translate Modal server: OCR + translation"
+description = "Desktop-Translate Modal server: Gemini OCR + translation"
 requires-python = ">=3.11,<3.12"
 dependencies = [
     "dt-contract",
-    "rapidocr",
-    "onnxruntime",
-    "transformers==5.22.2",  # match the GPU image (vllm 0.34.0 pins torch 2.14.0, transformers<5.23)
-    "torch==2.14.0",
     "pillow",
     "fastapi>=0.165.0",
+    "httpx>=0.29.0",
 ]
 
 [dependency-groups]
 dev = [
     "pytest",
     "modal",
-    "httpx>=0.29.0",
 ]  # modal: CLI for `uv run modal deploy` (tests never import modal_app)
 
 [tool.uv]
@@ -25,16 +21,9 @@ package = false
 
 [tool.uv.sources]
 dt-contract = { path = "../shared", editable = true }
-torch = { index = "pytorch-cpu" }
-
-[[tool.uv.index]]
-name = "pytorch-cpu"
-url = "https://download.pytorch.org/whl/cpu"
-explicit = true
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
 markers = [
-    "slow: downloads/loads model weights (skipped in CI)",
-    "modal: calls deployed Modal functions (costs credit, needs user approval)",
+    "modal: calls the deployed service (uses Gemini quota)",
 ]

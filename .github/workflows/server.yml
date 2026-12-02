@@ -13,12 +13,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      # CI never touches Modal (costs credit) or downloads OCR models (slow).
+      # CI never calls the deployed service (uses Gemini quota).
       # server/ arrives in Task 5; hashFiles needs the checkout, so this guard is per-step, not job-level.
       - name: server tests
         if: hashFiles('server/pyproject.toml') != ''
         working-directory: server
-        run: uv run --python 3.11 pytest -q -m "not modal and not slow"
+        run: uv run --python 3.11 pytest -q -m "not modal"
       - name: eval tests (mock server, no Modal)
         if: hashFiles('server/pyproject.toml') != ''
         run: uv run --project server --python 3.11 pytest -q eval
