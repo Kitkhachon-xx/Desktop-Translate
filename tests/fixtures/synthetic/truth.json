@@ -1,0 +1,872 @@
+[
+  {
+    "file": "s001.png",
+    "lines": [
+      {
+        "box": {
+          "x": 80,
+          "y": 532,
+          "w": 125,
+          "h": 25
+        },
+        "text": "I knew it."
+      }
+    ]
+  },
+  {
+    "file": "s002.png",
+    "lines": [
+      {
+        "box": {
+          "x": 80,
+          "y": 532,
+          "w": 350,
+          "h": 31
+        },
+        "text": "The gate opens at dawn."
+      }
+    ]
+  },
+  {
+    "file": "s003.png",
+    "lines": [
+      {
+        "box": {
+          "x": 80,
+          "y": 532,
+          "w": 215,
+          "h": 31
+        },
+        "text": "I am so hungry."
+      },
+      {
+        "box": {
+          "x": 80,
+          "y": 582,
+          "w": 233,
+          "h": 25
+        },
+        "text": "Leave me alone."
+      },
+      {
+        "box": {
+          "x": 80,
+          "y": 632,
+          "w": 336,
+          "h": 25
+        },
+        "text": "We need more soldiers."
+      }
+    ]
+  },
+  {
+    "file": "s004.png",
+    "lines": [
+      {
+        "box": {
+          "x": 80,
+          "y": 532,
+          "w": 359,
+          "h": 31
+        },
+        "text": "The shop is closed today."
+      },
+      {
+        "box": {
+          "x": 80,
+          "y": 582,
+          "w": 314,
+          "h": 31
+        },
+        "text": "I remember this place."
+      },
+      {
+        "box": {
+          "x": 80,
+          "y": 632,
+          "w": 424,
+          "h": 31
+        },
+        "text": "Bring me three dragon scales."
+      }
+    ]
+  },
+  {
+    "file": "s005.png",
+    "lines": [
+      {
+        "box": {
+          "x": 80,
+          "y": 532,
+          "w": 325,
+          "h": 25
+        },
+        "text": "Be careful in the forest."
+      },
+      {
+        "box": {
+          "x": 80,
+          "y": 582,
+          "w": 272,
+          "h": 25
+        },
+        "text": "The door is locked."
+      }
+    ]
+  },
+  {
+    "file": "s006.png",
+    "lines": [
+      {
+        "box": {
+          "x": 80,
+          "y": 532,
+          "w": 290,
+          "h": 25
+        },
+        "text": "Good luck out there."
+      }
+    ]
+  },
+  {
+    "file": "s007.png",
+    "lines": [
+      {
+        "box": {
+          "x": 80,
+          "y": 532,
+          "w": 336,
+          "h": 25
+        },
+        "text": "Follow me to the castle."
+      },
+      {
+        "box": {
+          "x": 80,
+          "y": 582,
+          "w": 304,
+          "h": 31
+        },
+        "text": "Do you have the key?"
+      },
+      {
+        "box": {
+          "x": 80,
+          "y": 632,
+          "w": 171,
+          "h": 25
+        },
+        "text": "Wait for me!"
+      }
+    ]
+  },
+  {
+    "file": "s008.png",
+    "lines": [
+      {
+        "box": {
+          "x": 80,
+          "y": 532,
+          "w": 424,
+          "h": 31
+        },
+        "text": "Bring me three dragon scales."
+      },
+      {
+        "box": {
+          "x": 80,
+          "y": 582,
+          "w": 252,
+          "h": 31
+        },
+        "text": "My name is Elena."
+      }
+    ]
+  },
+  {
+    "file": "s009.png",
+    "lines": [
+      {
+        "box": {
+          "x": 80,
+          "y": 532,
+          "w": 424,
+          "h": 31
+        },
+        "text": "Bring me three dragon scales."
+      },
+      {
+        "box": {
+          "x": 80,
+          "y": 582,
+          "w": 233,
+          "h": 25
+        },
+        "text": "Leave me alone."
+      },
+      {
+        "box": {
+          "x": 80,
+          "y": 632,
+          "w": 290,
+          "h": 25
+        },
+        "text": "Good luck out there."
+      }
+    ]
+  },
+  {
+    "file": "s010.png",
+    "lines": [
+      {
+        "box": {
+          "x": 80,
+          "y": 532,
+          "w": 252,
+          "h": 31
+        },
+        "text": "My name is Elena."
+      }
+    ]
+  },
+  {
+    "file": "s011.png",
+    "lines": [
+      {
+        "box": {
+          "x": 80,
+          "y": 532,
+          "w": 230,
+          "h": 31
+        },
+        "text": "Stop right there!"
+      }
+    ]
+  },
+  {
+    "file": "s012.png",
+    "lines": [
+      {
+        "box": {
+          "x": 80,
+          "y": 534,
+          "w": 270,
+          "h": 29
+        },
+        "text": "See you tomorrow."
+      },
+      {
+        "box": {
+          "x": 80,
+          "y": 582,
+          "w": 134,
+          "h": 25
+        },
+        "text": "We did it!"
+      },
+      {
+        "box": {
+          "x": 80,
+          "y": 632,
+          "w": 196,
+          "h": 31
+        },
+        "text": "Who are you?"
+      }
+    ]
+  },
+  {
+    "file": "s013.png",
+    "lines": [
+      {
+        "box": {
+          "x": 80,
+          "y": 532,
+          "w": 485,
+          "h": 31
+        },
+        "text": "This sword belonged to my father."
+      },
+      {
+        "box": {
+          "x": 80,
+          "y": 582,
+          "w": 376,
+          "h": 31
+        },
+        "text": "The potion costs fifty gold."
+      }
+    ]
+  },
+  {
+    "file": "s014.png",
+    "lines": [
+      {
+        "box": {
+          "x": 80,
+          "y": 532,
+          "w": 352,
+          "h": 31
+        },
+        "text": "Where did everyone go?"
+      },
+      {
+        "box": {
+          "x": 80,
+          "y": 582,
+          "w": 485,
+          "h": 31
+        },
+        "text": "This sword belonged to my father."
+      }
+    ]
+  },
+  {
+    "file": "s015.png",
+    "lines": [
+      {
+        "box": {
+          "x": 80,
+          "y": 532,
+          "w": 301,
+          "h": 31
+        },
+        "text": "The bridge is broken."
+      },
+      {
+        "box": {
+          "x": 80,
+          "y": 582,
+          "w": 223,
+          "h": 31
+        },
+        "text": "Please help me."
+      },
+      {
+        "box": {
+          "x": 80,
+          "y": 632,
+          "w": 205,
+          "h": 25
+        },
+        "text": "That is not fair."
+      }
+    ]
+  },
+  {
+    "file": "s016.png",
+    "lines": [
+      {
+        "box": {
+          "x": 227,
+          "y": 307,
+          "w": 322,
+          "h": 16
+        },
+        "text": "SAVE YOUR PROGRESS HERE."
+      },
+      {
+        "box": {
+          "x": 295,
+          "y": 781,
+          "w": 329,
+          "h": 16
+        },
+        "text": "I LOST MY WAY IN THE SNOW."
+      },
+      {
+        "box": {
+          "x": 287,
+          "y": 815,
+          "w": 345,
+          "h": 17
+        },
+        "text": "YOUR QUEST IS NOT OVER YET."
+      },
+      {
+        "box": {
+          "x": 318,
+          "y": 849,
+          "w": 284,
+          "h": 16
+        },
+        "text": "THE TOWER IS TOO HIGH."
+      },
+      {
+        "box": {
+          "x": 327,
+          "y": 883,
+          "w": 265,
+          "h": 16
+        },
+        "text": "YOU ARE ALWAYS LATE."
+      }
+    ]
+  },
+  {
+    "file": "s017.png",
+    "lines": [
+      {
+        "box": {
+          "x": 237,
+          "y": 234,
+          "w": 233,
+          "h": 16
+        },
+        "text": "IT IS TOO LATE NOW."
+      },
+      {
+        "box": {
+          "x": 259,
+          "y": 268,
+          "w": 189,
+          "h": 16
+        },
+        "text": "I AM SO HUNGRY."
+      },
+      {
+        "box": {
+          "x": 214,
+          "y": 302,
+          "w": 279,
+          "h": 16
+        },
+        "text": "I REMEMBER THIS PLACE."
+      }
+    ]
+  },
+  {
+    "file": "s018.png",
+    "lines": [
+      {
+        "box": {
+          "x": 325,
+          "y": 326,
+          "w": 214,
+          "h": 16
+        },
+        "text": "MY NAME IS ELENA."
+      },
+      {
+        "box": {
+          "x": 273,
+          "y": 360,
+          "w": 318,
+          "h": 19
+        },
+        "text": "WELCOME BACK, TRAVELER."
+      },
+      {
+        "box": {
+          "x": 243,
+          "y": 913,
+          "w": 322,
+          "h": 19
+        },
+        "text": "HURRY, THE SHIP IS LEAVING."
+      },
+      {
+        "box": {
+          "x": 342,
+          "y": 947,
+          "w": 123,
+          "h": 16
+        },
+        "text": "LOOK OUT!"
+      },
+      {
+        "box": {
+          "x": 237,
+          "y": 981,
+          "w": 334,
+          "h": 16
+        },
+        "text": "CAN YOU HEAR THAT SOUND?"
+      }
+    ]
+  },
+  {
+    "file": "s019.png",
+    "lines": [
+      {
+        "box": {
+          "x": 319,
+          "y": 222,
+          "w": 195,
+          "h": 16
+        },
+        "text": "IS THIS A DREAM?"
+      },
+      {
+        "box": {
+          "x": 247,
+          "y": 256,
+          "w": 340,
+          "h": 16
+        },
+        "text": "WHAT A BEAUTIFUL MORNING!"
+      },
+      {
+        "box": {
+          "x": 256,
+          "y": 290,
+          "w": 322,
+          "h": 19
+        },
+        "text": "HURRY, THE SHIP IS LEAVING."
+      }
+    ]
+  },
+  {
+    "file": "s020.png",
+    "lines": [
+      {
+        "box": {
+          "x": 377,
+          "y": 315,
+          "w": 123,
+          "h": 16
+        },
+        "text": "LOOK OUT!"
+      },
+      {
+        "box": {
+          "x": 307,
+          "y": 349,
+          "w": 263,
+          "h": 16
+        },
+        "text": "THE BRIDGE IS BROKEN."
+      },
+      {
+        "box": {
+          "x": 290,
+          "y": 383,
+          "w": 298,
+          "h": 16
+        },
+        "text": "WE NEED MORE SOLDIERS."
+      }
+    ]
+  },
+  {
+    "file": "s021.png",
+    "lines": [
+      {
+        "box": {
+          "x": 270,
+          "y": 243,
+          "w": 375,
+          "h": 16
+        },
+        "text": "THE MAP SHOWS A HIDDEN PATH."
+      },
+      {
+        "box": {
+          "x": 302,
+          "y": 277,
+          "w": 311,
+          "h": 16
+        },
+        "text": "THE GATE OPENS AT DAWN."
+      },
+      {
+        "box": {
+          "x": 267,
+          "y": 311,
+          "w": 381,
+          "h": 16
+        },
+        "text": "WE SHOULD REST HERE TONIGHT."
+      }
+    ]
+  },
+  {
+    "file": "s022.png",
+    "lines": [
+      {
+        "box": {
+          "x": 276,
+          "y": 286,
+          "w": 351,
+          "h": 16
+        },
+        "text": "I HAVE BEEN WAITING FOR YOU."
+      },
+      {
+        "box": {
+          "x": 269,
+          "y": 320,
+          "w": 366,
+          "h": 16
+        },
+        "text": "THE POTION COSTS FIFTY GOLD."
+      },
+      {
+        "box": {
+          "x": 264,
+          "y": 893,
+          "w": 337,
+          "h": 16
+        },
+        "text": "THE KING WANTS TO SEE YOU."
+      }
+    ]
+  },
+  {
+    "file": "s023.png",
+    "lines": [
+      {
+        "box": {
+          "x": 174,
+          "y": 284,
+          "w": 452,
+          "h": 16
+        },
+        "text": "THIS SWORD BELONGED TO MY FATHER."
+      },
+      {
+        "box": {
+          "x": 322,
+          "y": 318,
+          "w": 155,
+          "h": 16
+        },
+        "text": "WAIT FOR ME!"
+      }
+    ]
+  },
+  {
+    "file": "s024.png",
+    "lines": [
+      {
+        "box": {
+          "x": 229,
+          "y": 224,
+          "w": 329,
+          "h": 16
+        },
+        "text": "I LOST MY WAY IN THE SNOW."
+      },
+      {
+        "box": {
+          "x": 261,
+          "y": 258,
+          "w": 265,
+          "h": 16
+        },
+        "text": "YOU ARE ALWAYS LATE."
+      },
+      {
+        "box": {
+          "x": 252,
+          "y": 292,
+          "w": 284,
+          "h": 16
+        },
+        "text": "THE MONSTER IS ASLEEP."
+      }
+    ]
+  },
+  {
+    "file": "s025.png",
+    "lines": [
+      {
+        "box": {
+          "x": 245,
+          "y": 253,
+          "w": 284,
+          "h": 16
+        },
+        "text": "YOU FOUND A RARE ITEM!"
+      },
+      {
+        "box": {
+          "x": 309,
+          "y": 287,
+          "w": 155,
+          "h": 16
+        },
+        "text": "WAIT FOR ME!"
+      },
+      {
+        "box": {
+          "x": 292,
+          "y": 321,
+          "w": 189,
+          "h": 16
+        },
+        "text": "I AM SO HUNGRY."
+      }
+    ]
+  },
+  {
+    "file": "s026.png",
+    "lines": [
+      {
+        "box": {
+          "x": 185,
+          "y": 239,
+          "w": 366,
+          "h": 16
+        },
+        "text": "THE POTION COSTS FIFTY GOLD."
+      },
+      {
+        "box": {
+          "x": 213,
+          "y": 872,
+          "w": 311,
+          "h": 16
+        },
+        "text": "THE GATE OPENS AT DAWN."
+      },
+      {
+        "box": {
+          "x": 211,
+          "y": 906,
+          "w": 315,
+          "h": 16
+        },
+        "text": "THIS IS YOUR LAST CHANCE."
+      },
+      {
+        "box": {
+          "x": 227,
+          "y": 940,
+          "w": 284,
+          "h": 16
+        },
+        "text": "THE TOWER IS TOO HIGH."
+      }
+    ]
+  },
+  {
+    "file": "s027.png",
+    "lines": [
+      {
+        "box": {
+          "x": 266,
+          "y": 311,
+          "w": 328,
+          "h": 16
+        },
+        "text": "FOLLOW ME TO THE CASTLE."
+      }
+    ]
+  },
+  {
+    "file": "s028.png",
+    "lines": [
+      {
+        "box": {
+          "x": 180,
+          "y": 324,
+          "w": 328,
+          "h": 16
+        },
+        "text": "FOLLOW ME TO THE CASTLE."
+      },
+      {
+        "box": {
+          "x": 217,
+          "y": 358,
+          "w": 254,
+          "h": 16
+        },
+        "text": "NOBODY BELIEVES ME."
+      }
+    ]
+  },
+  {
+    "file": "s029.png",
+    "lines": [
+      {
+        "box": {
+          "x": 209,
+          "y": 266,
+          "w": 322,
+          "h": 19
+        },
+        "text": "HURRY, THE SHIP IS LEAVING."
+      },
+      {
+        "box": {
+          "x": 349,
+          "y": 892,
+          "w": 220,
+          "h": 16
+        },
+        "text": "I WILL NOT GIVE UP."
+      },
+      {
+        "box": {
+          "x": 310,
+          "y": 926,
+          "w": 298,
+          "h": 16
+        },
+        "text": "WE NEED MORE SOLDIERS."
+      },
+      {
+        "box": {
+          "x": 233,
+          "y": 960,
+          "w": 452,
+          "h": 16
+        },
+        "text": "THIS SWORD BELONGED TO MY FATHER."
+      },
+      {
+        "box": {
+          "x": 353,
+          "y": 994,
+          "w": 211,
+          "h": 16
+        },
+        "text": "ARE YOU SERIOUS?"
+      }
+    ]
+  },
+  {
+    "file": "s030.png",
+    "lines": [
+      {
+        "box": {
+          "x": 346,
+          "y": 266,
+          "w": 193,
+          "h": 16
+        },
+        "text": "PLEASE HELP ME."
+      },
+      {
+        "box": {
+          "x": 262,
+          "y": 300,
+          "w": 361,
+          "h": 16
+        },
+        "text": "DO NOT TRUST THE MERCHANT."
+      },
+      {
+        "box": {
+          "x": 236,
+          "y": 859,
+          "w": 318,
+          "h": 16
+        },
+        "text": "BE CAREFUL IN THE FOREST."
+      },
+      {
+        "box": {
+          "x": 317,
+          "y": 893,
+          "w": 155,
+          "h": 16
+        },
+        "text": "WAIT FOR ME!"
+      }
+    ]
+  }
+]

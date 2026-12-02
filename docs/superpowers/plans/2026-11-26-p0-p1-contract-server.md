@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Ship the shared API contract, mock server, synthetic test fixtures, per-folder CI and a Modal-hosted FastAPI server that does OCR (CPU) and context-aware EN→TH translation (L4 GPU), all inside Modal's free tier.
+**Goal:** Ship the shared API contract, mock server, synthetic test fixtures, per-folder CI and a Modal-hosted FastAPI server that does OCR and context-aware EN→TH translation on one L4 GPU container, all inside Modal's free tier.
 
-**Architecture:** `shared/dt_contract` holds Pydantic models that are the single source of truth; `shared/openapi.json` is generated from them for the non-Python clients. The server is one Modal app with three functions: a CPU ASGI gateway (FastAPI, auth, routing), a CPU `OcrEngine` class (RapidOCR DBNet detection → `openthaigpt/thai-trocr` line recognition) and an L4 `Translator` class (vLLM, Typhoon 2 8B, FP8 on load). The gateway calls the other two with `.remote()`, so OCR never wakes the GPU.
+**Architecture:** `shared/dt_contract` holds Pydantic models that are the single source of truth; `shared/openapi.json` is generated from them for the non-Python clients. The server is one Modal app with two functions: a CPU ASGI gateway (FastAPI, auth, routing) and one L4 class `GpuService` holding both `OcrEngine` (RapidOCR DBNet detection on the container's CPU → `openthaigpt/thai-trocr` recognition on the GPU) and the vLLM translator (Typhoon 2 8B, FP8 on load). The gateway calls `GpuService().ocr.remote` and `GpuService().translate.remote`; `/screen` needs the GPU for translation anyway, so sharing the container adds no GPU time (user decision 2026-11-27: greedy CPU OCR measured 10.8 s/img at 2 threads).
 
 **Tech Stack:** Python 3.11 (server, via `uv`), FastAPI, Pydantic v2, Modal, RapidOCR (onnxruntime), transformers (TrOCR), vLLM, pytest, Pillow, GitHub Actions, GitHub Projects.
 
@@ -14,7 +14,7 @@
 
 - Modal Starter free tier only: workspace spend limit $30/month, set by the user before the first deploy.
 - GPU: `L4` only, `max_containers=1`, `scaledown_window=120` (seconds).
-- OCR runs on CPU containers only; never request a GPU for OCR.
+- OCR detection runs on CPU inside the L4 container; thai-trocr recognition runs on that same L4 (user decision 2026-11-27: greedy CPU OCR measured 10.8 s/img at 2 threads). Never start a second GPU container for OCR.
 - Translation model: `typhoon-ai/llama3.1-typhoon2-8b-instruct`, vLLM `quantization="fp8"`, weights cached in Modal Volume `dt-models`.
 - OCR models: RapidOCR PP-OCR detection (DBNet, ONNX) + `openthaigpt/thai-trocr`.
 - Context: up to 10 previous lines per request; glossary per game/series from `shared/glossaries/<id>.json`.
@@ -172,7 +172,7 @@ Each workflow runs on `pull_request` and `push` to `dev`/`main`, filtered by `pa
 - `detect_lines(img: PIL.Image.Image) -> list[Box]`: RapidOCR detection only (no recognition), boxes sorted top-to-bottom, then left-to-right
 - `class OcrEngine: __init__(self) ; run(self, img: PIL.Image.Image) -> list[OcrLine]`: crops each box with 4 px padding and recognises the crops in one batch with thai-trocr (`VisionEncoderDecoderModel` + `TrOCRProcessor`); confidence = mean token probability
 - `cer(pred: str, truth: str) -> float` (Levenshtein / len(truth)) in `ocr.py`, reused by T9
-- Modal: `@app.cls(cpu=2, memory=4096, scaledown_window=120, volumes={"/models": dt-models})` class `OcrService` with `@modal.method() run(image_bytes: bytes) -> list[dict]` (`OcrLine.model_dump()`); model weights are downloaded to `/models` on first load
+- `OcrEngine` runs thai-trocr on CUDA when `torch.cuda.is_available()`, else CPU (so local tests stay CPU). The Modal wiring lives in T7's `GpuService.ocr` (user decision 2026-11-27: greedy CPU OCR measured 10.8 s/img at 2 threads); T5's CPU `OcrService` is removed.
 
 - [ ] **Step 1: Failing tests:** `test_blank_image_returns_empty` (an 800×600 white image → `[]`); `test_detect_boxes_cover_truth` (on 5 synthetic files, every truth box overlaps a detected box with IoU ≥ 0.3); `test_cer_on_synthetic` (mean `cer` over all 30 fixtures ≤ 0.10, marked `@pytest.mark.slow`); `test_cer_basic` (`cer("abc","abd") == 1/3`).
 - [ ] **Step 2:** `cd server && uv run --python 3.11 pytest -q` → FAIL.
@@ -217,14 +217,14 @@ Each workflow runs on `pull_request` and `push` to `dev`/`main`, filtered by `pa
 **Interfaces — Consumes:** everything T6 produces.
 **Produces:**
 - `translate_lines(req: TranslateRequest, generate: Callable[[list[dict]], str], cache: MutableMapping[str, str], glossary_root: Path, model_rev: str) -> TranslateResponse`: looks up the cache per line, sends only the misses in one `generate` call, and on `parse_output → None` retries each missed line on its own (`n=1`). If a single-line retry still fails, it returns the English line unchanged rather than raising. It writes successes back to the cache.
-- Modal: `@app.cls(gpu="L4", max_containers=1, scaledown_window=120, volumes={"/models": dt-models}, timeout=600)` class `Translator`. `@modal.enter()` loads `vllm.LLM(model="typhoon-ai/llama3.1-typhoon2-8b-instruct", quantization="fp8", download_dir="/models", max_model_len=4096, gpu_memory_utilization=0.85)`. `@modal.method() translate(req_json: dict) -> dict` calls `translate_lines` with `generate` = `llm.chat(messages, SamplingParams(temperature=0.2, max_tokens=1024))` and cache = `modal.Dict.from_name("dt-translate-cache", create_if_missing=True)`.
+- Modal: `@app.cls(gpu="L4", max_containers=1, scaledown_window=120, volumes={"/models": dt-models}, timeout=600)` class `GpuService` (image: vLLM + the T5 OCR deps + `build-essential` for Triton's C helper; set `HF_HOME=/models/hf`). `@modal.enter()` builds `OcrEngine()` (thai-trocr on CUDA) and loads `vllm.LLM(model="typhoon-ai/llama3.1-typhoon2-8b-instruct", quantization="fp8", download_dir="/models", max_model_len=8192, gpu_memory_utilization=0.80)` (headroom for thai-trocr). `@modal.method() ocr(image_bytes: bytes) -> list[dict]` returns `[l.model_dump() for l in engine.run(Image.open(BytesIO(image_bytes)))]`. `@modal.method() translate(req_json: dict) -> dict` calls `translate_lines` with `generate` = `llm.chat(messages, SamplingParams(temperature=0.2, max_tokens=4096))` and cache = `modal.Dict.from_name("dt-translate-cache", create_if_missing=True)`.
 
 - [ ] **Step 1: Failing tests** (fake `generate` + `dict` cache, no GPU):
   - `test_all_cached_skips_generate` (the fake raises if called)
   - `test_misaligned_output_falls_back_per_line` (the fake returns the wrong count for the batch call, valid output for single calls → correct order)
   - `test_single_line_failure_returns_source`
   - `test_cache_written`
-  - `test_modal_smoke`, marked `@pytest.mark.modal` (calls the deployed `Translator` with 2 PGR-style lines; skipped unless `DT_RUN_MODAL=1`)
+  - `test_modal_smoke`, marked `@pytest.mark.modal` (calls the deployed `GpuService.translate` with 2 PGR-style lines; skipped unless `DT_RUN_MODAL=1`)
 - [ ] **Step 2:** Run (`-m "not modal"`) → FAIL.
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** Run (`-m "not modal"`) → PASS. **Ask the user** before running `DT_RUN_MODAL=1 uv run pytest -m modal`; record the cold-start and warm latency in the PR body.
@@ -236,13 +236,13 @@ Each workflow runs on `pull_request` and `push` to `dev`/`main`, filtered by `pa
 
 **Files:** Create `server/dt_server/api.py`, finish `server/dt_server/modal_app.py`; Tests `server/tests/test_api.py`, `server/tests/test_contract.py`
 
-**Interfaces — Consumes:** T1 models, `OcrService.run` (T5), `Translator.translate` (T7), `load_glossary` (T6).
+**Interfaces — Consumes:** T1 models, `GpuService.ocr` and `GpuService.translate` (T7), `load_glossary` (T6).
 **Produces:**
 - `make_app(ocr: Callable[[bytes], list[dict]], translate: Callable[[dict], dict], token: str, glossary_root: Path) -> FastAPI`
 - Routes: `GET /health` (no auth) → `{"ok": true}`; `POST /ocr`, `POST /translate`, `POST /screen` matching the T1 models
 - Validation order on each request: auth (401) → base64 decode (422 on failure) → size > 10 MB (413) → PIL open (422 "not an image") → glossary exists (404) → engine call
 - `/screen` = OCR, then translate the line texts if there are any; `lines: []` skips translate
-- `modal_app.py`: `@app.function(cpu=1, secrets=[modal.Secret.from_name("dt-auth")]) @modal.asgi_app() def web()` wires `make_app` to `OcrService().run.remote` and `Translator().translate.remote`
+- `modal_app.py`: `@app.function(cpu=1, secrets=[modal.Secret.from_name("dt-auth")]) @modal.asgi_app() def web()` wires `make_app` to `GpuService().ocr.remote` and `GpuService().translate.remote`
 
 - [ ] **Step 1: Failing tests** (fake engines that record calls):
   - `test_health_open`
@@ -270,12 +270,12 @@ Each workflow runs on `pull_request` and `push` to `dev`/`main`, filtered by `pa
 
 - [ ] **Step 1: Failing test** `eval/test_run_eval.py` against the T2 mock server (started in a fixture): the report is written and the exit code ≠ 0 (mock text "HELLO" gives a high CER). This proves the gate works.
 - [ ] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** Run → PASS.
-- [ ] **Step 5: Ask the user** to confirm the Modal spend limit is set and to create the secret (`! modal secret create dt-auth DT_API_TOKEN=<their token>`). Then, with approval, run `modal deploy server/dt_server/modal_app.py` and `run_eval.py --set synthetic`.
+- [ ] **Step 5: Ask the user** to confirm the Modal spend limit is set and to create the secret (`! modal secret create dt-auth DT_API_TOKEN=<their token>`). Then, with approval, run `cd server && uv run modal deploy -m dt_server.modal_app` (module mode, with `UV_PROJECT_ENVIRONMENT` set) and `run_eval.py --set synthetic`.
 - [ ] **Step 6:** Commit the report. If it passes, open PR `dev → main` for the user to merge. If it fails, post the numbers and stop.
 
 ---
 
 ## Self-review notes
 
-- Spec coverage: the contract, mock, fixtures, CI, OCR (CPU), translator (L4 FP8), context + glossary, cache, auth, budget guards, eval metrics and Kanban each map to a task. The Modal spend limit is a user action (T9 step 5). Clients (P2–P4) are out of scope for this plan.
+- Spec coverage: the contract, mock, fixtures, CI, OCR (detection CPU, recognition L4), translator (L4 FP8), context + glossary, cache, auth, budget guards, eval metrics and Kanban each map to a task. The Modal spend limit is a user action (T9 step 5). Clients (P2–P4) are out of scope for this plan.
 - Types: `OcrLine`, `Box`, `TranslateRequest/Response`, `Glossary`, `cer`, `load_glossary`, `GlossaryNotFound` and `translate_lines` use the same names in every task.

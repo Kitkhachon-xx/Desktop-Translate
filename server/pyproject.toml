@@ -1,0 +1,29 @@
+[project]
+name = "dt-server"
+version = "0.1.0"
+description = "Desktop-Translate Modal server: Gemini OCR + translation"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "dt-contract",
+    "pillow",
+    "fastapi>=0.165.0",
+    "httpx>=0.29.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "modal",
+]  # modal: CLI for `uv run modal deploy` (tests never import modal_app)
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+dt-contract = { path = "../shared", editable = true }
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+markers = [
+    "modal: calls the deployed service (uses Gemini quota)",
+]

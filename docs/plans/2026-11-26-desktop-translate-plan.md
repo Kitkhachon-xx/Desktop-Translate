@@ -31,7 +31,7 @@ A cross-platform tool that translates English text on screen into Thai while kee
 | Backend | FastAPI on Modal | User choice; one backend for all clients |
 | Text detection | PaddleOCR detection (DBNet), run via RapidOCR ONNX | thai-trocr reads one line only; needs boxes per line/bubble |
 | OCR recognition | `openthaigpt/thai-trocr` (103M, th+en, Apache-2.0) — v1.0 | User choice; re-evaluate after real use |
-| OCR compute | Modal **CPU** container | Small models; avoids waking the GPU |
+| OCR compute | Detection on CPU, thai-trocr on the **same L4 container** as the translator | Changed 2026-11-27: greedy CPU OCR measured 10.8 s/img (target 3 s); `/screen` wakes the GPU for translation anyway |
 | Translator | `typhoon-ai/llama3.1-typhoon2-8b-instruct`, FP8 quantized on load by vLLM, on **L4** | Thai-focused; no ready AWQ build exists (checked 2026-11-26), L4 supports FP8 natively; L4 ~$0.80/h ≈ 35 GPU-h/month in budget |
 | Context | Previous 5–10 lines + glossary per game/series | Keeps pronouns, tone and names consistent |
 | Budget guard | `scaledown_window` 2 min, Modal workspace spend limit $30, translation cache (Modal Dict/Volume), `max_containers=1` | Never exceed free tier |
@@ -44,7 +44,7 @@ A cross-platform tool that translates English text on screen into Thai while kee
 ```
 Desktop-Translate/
 ├─ shared/         # API contract (OpenAPI / JSON schema), glossaries
-├─ server/         # FastAPI on Modal: /ocr (CPU), /translate (L4)
+├─ server/         # FastAPI on Modal: gateway (CPU) -> GpuService (L4: OCR + translate)
 ├─ desktop/        # PySide6 hotkey + overlay
 ├─ extension/      # Chrome extension for manga
 ├─ android/        # Kotlin overlay + MediaProjection
@@ -63,7 +63,7 @@ main  ← dev ← feat/contract          (merge first)
 
 ## Approach & phases
 1. **P0: Contract & fixtures.** Write the `shared/` OpenAPI schema (`/ocr` → boxes + text, `/translate` → text with context + glossary), a mock server, 30 synthetic eval images with ground truth (real screenshots added later by the user), GitHub Actions per folder and the repo layout. Output: `feat/contract` merged to `dev`.
-2. **P1: Server.** `feat/server-ocr` (DBNet det via RapidOCR + thai-trocr on CPU) and `feat/server-translate` (Typhoon 2 8B FP8 on vLLM, L4, cache, glossary) run in parallel, then `feat/server-gateway` (FastAPI, auth). Output: deployed Modal app + eval report. Task-level plan: `docs/superpowers/plans/2026-11-26-p0-p1-contract-server.md`.
+2. **P1: Server.** `feat/server-ocr` (DBNet det via RapidOCR + thai-trocr; recognition moved to the L4 on 2026-11-27) and `feat/server-translate` (Typhoon 2 8B FP8 on vLLM, L4, cache, glossary) run in parallel, then `feat/server-gateway` (FastAPI, auth). Output: deployed Modal app + eval report. Task-level plan: `docs/superpowers/plans/2026-11-26-p0-p1-contract-server.md`.
 3. **P2: PC client.** `feat/desktop-overlay`: PySide6 region select, hotkey, overlay rendering, built against the mock first and then the real server. Output: Windows app working on PGR.
 4. **P3: Chrome extension.** `feat/extension`: capture the visible tab or image and draw an overlay on manga pages. Output: unpacked extension.
 5. **P4: Android.** `feat/android`: MediaProjection capture, floating button, overlay window. Output: debug APK.
