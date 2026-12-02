@@ -2,7 +2,7 @@
 
 Translates English text on screen into Thai and keeps the context, for game story dialogue (e.g. *Punishing: Gray Raven*) and English manga read online. Press a hotkey, select a region, and the Thai translation is drawn over the original text.
 
-> **Status:** STATUS_PLACEHOLDER
+> **Status:** server and Windows PC app work end to end. Eval 2026-12-02 on the deployed server (30 synthetic images): CER 0.000, warm p95 2.35 s, no failures. Not yet tried: real game/manga screenshots, Chrome extension, Android app.
 
 ## How it works
 
