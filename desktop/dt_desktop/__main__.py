@@ -1,4 +1,4 @@
-"""Tray app: Ctrl+Alt+T translates the remembered region, Ctrl+Alt+R reselects it, Esc hides."""
+"""Tray app: Ctrl+Alt+T crops and translates, Ctrl+Alt+R re-translates the last crop, Esc hides."""
 import os
 import sys
 import threading
@@ -29,7 +29,7 @@ class App(QObject):
         self.failed.connect(self.notify)
 
         self.tray = QSystemTrayIcon(QApplication.style().standardIcon(QStyle.SP_ComputerIcon))
-        self.tray.setToolTip("Desktop-Translate (Ctrl+Alt+T translate, Ctrl+Alt+R reselect)")
+        self.tray.setToolTip("Desktop-Translate (Ctrl+Alt+T crop + translate, Ctrl+Alt+R repeat last crop, Esc hide)")
         menu = QMenu()
         menu.addAction(QAction("Select region", menu, triggered=self.select))
         menu.addAction(QAction("Quit", menu, triggered=self.quit))
@@ -45,9 +45,9 @@ class App(QObject):
     def on_hotkey(self, name: str) -> None:
         if name == "hide":
             self.hide_overlay()
-        elif name == "translate" and self.region:
+        elif name == "repeat" and self.region:  # Ctrl+Alt+R: same dialogue box, next line
             self.translate()
-        else:
+        else:  # Ctrl+Alt+T always crops; so does R before any crop
             self.select()
 
     def select(self) -> None:
@@ -56,8 +56,7 @@ class App(QObject):
             self.selector.open()
 
     def on_selected(self, rect: QRect) -> None:
-        self.region = rect
-        self.translator.context.clear()  # a new region is a new conversation
+        self.region = rect  # context is kept: a new crop is often the next bubble of the same story
         self.translate()
 
     def translate(self) -> None:

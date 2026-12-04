@@ -10,12 +10,12 @@ kernel32 = ctypes.WinDLL("kernel32")
 MOD_ALT, MOD_CONTROL, MOD_NOREPEAT = 0x1, 0x2, 0x4000
 WM_HOTKEY, WM_QUIT, WM_APP = 0x0312, 0x0012, 0x8000
 VK_ESCAPE = 0x1B
-KEYS = {1: ("translate", "T"), 2: ("reselect", "R")}
+KEYS = {1: ("crop", "T"), 2: ("repeat", "R")}
 ESC_ID = 3
 
 
 class Hotkeys(QObject):
-    pressed = Signal(str)  # "translate" | "reselect" | "hide"
+    pressed = Signal(str)  # "crop" | "repeat" | "hide"
     failed = Signal(str)
 
     def start(self) -> None:
