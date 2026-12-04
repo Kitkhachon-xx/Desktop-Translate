@@ -53,8 +53,8 @@ Translates English text on your screen into Thai and keeps the story context. Ma
 
 | Key | What it does |
 |---|---|
-| **Ctrl+Alt+T** | Translate the remembered region. The first time (or after a reset) you drag a frame around the text. |
-| **Ctrl+Alt+R** | Choose a new region (also forgets the earlier dialogue). |
+| **Ctrl+Alt+T** | Drag a frame around the text, then it is translated. Every press opens a new frame. |
+| **Ctrl+Alt+R** | Translate the last frame again, without dragging (e.g. the next line in the same dialogue box). |
 | **Esc** | Hide the translation (only while it is showing, so your game keeps its own Esc). |
 
 Right-click the tray icon to choose a region or quit.
@@ -62,8 +62,8 @@ Right-click the tray icon to choose a region or quit.
 **Tips**
 - Run the game in **borderless or windowed** mode. Exclusive fullscreen hides the overlay.
 - Drag the frame **tightly around the text box** you want (a dialogue box, one speech bubble, a page of captions). A smaller frame is faster and more accurate.
-- For game dialogue, keep the same frame and press **Ctrl+Alt+T** again for each new line: the previous lines are sent as context so names and tone stay consistent.
-- Use **Ctrl+Alt+R** when the scene or the page changes.
+- For game dialogue, crop the dialogue box once with **Ctrl+Alt+T**, then press **Ctrl+Alt+R** for each new line.
+- The last 10 lines are always sent as context (across crops too), so names and tone stay consistent. Restart the app to start a fresh story.
 - Names and terms: add them to a glossary (see below) so they are always translated the same way.
 
 ## Troubleshooting

@@ -21,6 +21,6 @@ $env:UV_LINK_MODE = "copy"
 Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match "-m dt_desktop" } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
-Write-Host "Desktop-Translate: Ctrl+Alt+T translate, Ctrl+Alt+R new region, Esc hide. Close this window or use the tray icon to quit."
+Write-Host "Desktop-Translate: Ctrl+Alt+T crop + translate, Ctrl+Alt+R repeat last crop, Esc hide. Close this window or use the tray icon to quit."
 Set-Location (Join-Path $PSScriptRoot "desktop")
 uv run python -m dt_desktop
