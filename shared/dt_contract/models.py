@@ -1,4 +1,6 @@
 """Request/response shapes shared by the server and every client."""
+from typing import Annotated
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -20,6 +22,19 @@ class ScreenRequest(BaseModel):
     image_b64: str
     context: list[str] = Field(default=[], max_length=10)
     glossary_id: str | None = None
+
+
+class TranslateRequest(BaseModel):
+    """Plan B: the client did the OCR (Gemini quota used up) and sends only text to the backup model."""
+
+    lines: list[Annotated[str, Field(max_length=500)]] = Field(min_length=1, max_length=50)
+    context: list[str] = Field(default=[], max_length=10)
+    glossary_id: str | None = None
+
+
+class TranslateResponse(BaseModel):
+    translations: list[str]
+    elapsed_ms: int
 
 
 class ScreenResponse(BaseModel):

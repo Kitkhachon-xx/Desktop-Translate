@@ -112,6 +112,47 @@ def test_empty_token_refused(fake):
         make_app(fake, "", GLOSSARIES)
 
 
-@pytest.mark.parametrize("path", ["/openapi.json", "/docs", "/redoc", "/ocr", "/translate"])
+@pytest.mark.parametrize("path", ["/openapi.json", "/docs", "/redoc", "/ocr"])
 def test_removed_and_docs_routes_404(client, path):
     assert client.get(path).status_code == 404
+
+
+def plan_b_client(fake, translate=None, warm=None):
+    return TestClient(make_app(fake, "secret", GLOSSARIES, translate=translate, warm=warm), raise_server_exceptions=False)
+
+
+def test_translate_route_calls_backup_model(fake):
+    seen = []
+    c = plan_b_client(fake, translate=lambda lines, ctx, g: seen.append((lines, ctx, g.id)) or [f"TH {l}" for l in lines])
+    r = c.post("/translate", json={"lines": ["Hi", "Bye"], "context": ["prev"], "glossary_id": "pgr"}, headers=AUTH)
+    assert r.status_code == 200 and r.json()["translations"] == ["TH Hi", "TH Bye"]
+    assert seen == [(["Hi", "Bye"], ["prev"], "pgr")]
+
+
+def test_translate_needs_token_and_valid_input(fake):
+    c = plan_b_client(fake, translate=lambda *a: ["x"])
+    assert c.post("/translate", json={"lines": ["Hi"]}).status_code == 401
+    assert c.post("/translate", json={"lines": []}, headers=AUTH).status_code == 422
+    assert c.post("/translate", json={"lines": ["Hi"], "glossary_id": "nope"}, headers=AUTH).status_code == 404
+
+
+def test_translate_wrong_count_or_error_is_502(fake):
+    assert plan_b_client(fake, translate=lambda *a: []).post("/translate", json={"lines": ["Hi"]}, headers=AUTH).status_code == 502
+
+    def boom(*a):
+        raise RuntimeError("gpu")
+
+    assert plan_b_client(fake, translate=boom).post("/translate", json={"lines": ["Hi"]}, headers=AUTH).status_code == 502
+
+
+def test_warm_needs_token_and_starts_backup(fake):
+    started = []
+    c = plan_b_client(fake, warm=lambda: started.append(1))
+    assert c.post("/warm").status_code == 401 and started == []
+    assert c.post("/warm", headers=AUTH).json() == {"ok": True} and started == [1]
+
+
+def test_plan_b_not_configured_is_503(fake):
+    c = plan_b_client(fake)
+    assert c.post("/translate", json={"lines": ["Hi"]}, headers=AUTH).status_code == 503
+    assert c.post("/warm", headers=AUTH).status_code == 503

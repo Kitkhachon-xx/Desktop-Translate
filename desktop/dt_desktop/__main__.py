@@ -10,12 +10,14 @@ from PySide6.QtWidgets import QApplication, QMenu, QStyle, QSystemTrayIcon
 
 from dt_desktop.client import ApiError, Translator
 from dt_desktop.hotkeys import Hotkeys
+from dt_desktop.net import prefer_ipv4
 from dt_desktop.overlay import Overlay, RegionSelector
 
 
 class App(QObject):
     done = Signal(object, float)  # ScreenResponse, devicePixelRatio of the grab
     failed = Signal(str)
+    info = Signal(str)  # Plan B notice from the worker thread
 
     def __init__(self, translator: Translator):
         super().__init__()
@@ -27,6 +29,8 @@ class App(QObject):
         self.selector.selected.connect(self.on_selected)
         self.done.connect(self.on_done)
         self.failed.connect(self.notify)
+        self.info.connect(lambda m: self.tray.showMessage("Desktop-Translate", m, QSystemTrayIcon.Information))
+        translator.notice = self.info.emit
 
         self.tray = QSystemTrayIcon(QApplication.style().standardIcon(QStyle.SP_ComputerIcon))
         self.tray.setToolTip("Desktop-Translate (Ctrl+Alt+T crop + translate, Ctrl+Alt+R repeat last crop, Esc hide)")
@@ -111,9 +115,13 @@ class App(QObject):
 
 
 def main() -> None:
+    prefer_ipv4()
     qt = QApplication(sys.argv)
     qt.setQuitOnLastWindowClosed(False)  # closing the selector must not quit the tray app
-    http = httpx.Client(base_url=os.environ.get("DT_API_URL", "http://127.0.0.1:8787"), timeout=60)
+    # Plan B may wait for a GPU cold start: Modal answers requests past 150 s with a 303 to the result.
+    http = httpx.Client(base_url=os.environ.get("DT_API_URL", "http://127.0.0.1:8787"),
+                        timeout=httpx.Timeout(10, read=300), follow_redirects=True,
+                        limits=httpx.Limits(keepalive_expiry=120))  # reuse the connection between presses
     translator = Translator(
         http, os.environ.get("DT_API_TOKEN", "dev-token"), os.environ.get("DT_GLOSSARY", "pgr") or None
     )
