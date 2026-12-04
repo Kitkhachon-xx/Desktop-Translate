@@ -14,7 +14,15 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
 from PIL import Image
 
-from dt_contract.models import Glossary, Health, OcrLine, ScreenRequest, ScreenResponse
+from dt_contract.models import (
+    Glossary,
+    Health,
+    OcrLine,
+    ScreenRequest,
+    ScreenResponse,
+    TranslateRequest,
+    TranslateResponse,
+)
 from dt_server.gemini import QuotaExceeded
 from dt_server.glossary import GlossaryNotFound, load_glossary
 
@@ -25,7 +33,10 @@ def make_app(
     screen: Callable[[bytes, list[str], Glossary | None], list[tuple[OcrLine, str]]],
     token: str,
     glossary_root: Path,
+    translate: Callable[[list[str], list[str], Glossary | None], list[str]] | None = None,
+    warm: Callable[[], None] | None = None,
 ) -> FastAPI:
+    """translate/warm are Plan B (backup model for when Gemini's quota is used up); None = not deployed."""
     if not token:
         raise ValueError("empty API token")  # "Bearer " would otherwise authenticate
     expected = f"Bearer {token}".encode()
@@ -58,6 +69,17 @@ def make_app(
     async def backend_failed(request: Request, exc: Exception) -> JSONResponse:
         return JSONResponse({"detail": "translation backend failed"}, status_code=502)
 
+    def find_glossary(glossary_id: str | None) -> Glossary | None:
+        try:
+            return load_glossary(glossary_id, glossary_root)
+        except GlossaryNotFound:
+            raise HTTPException(404, f"glossary not found: {glossary_id}")
+
+    def plan_b(fn):
+        if fn is None:
+            raise HTTPException(503, "backup model not deployed")
+        return fn
+
     @app.get("/health")
     def health() -> Health:
         return Health(ok=True)
@@ -66,15 +88,25 @@ def make_app(
     def screen_route(req: ScreenRequest) -> ScreenResponse:
         start = time.perf_counter()
         image = decode_image(req.image_b64)
-        try:
-            glossary = load_glossary(req.glossary_id, glossary_root)
-        except GlossaryNotFound:
-            raise HTTPException(404, f"glossary not found: {req.glossary_id}")
-        pairs = screen(image, req.context, glossary)
+        pairs = screen(image, req.context, find_glossary(req.glossary_id))
         return ScreenResponse(
             lines=[line for line, _ in pairs],
             translations=[th for _, th in pairs],
             elapsed_ms=int((time.perf_counter() - start) * 1000),
         )
+
+    @app.post("/translate", dependencies=[Depends(check_token)])
+    def translate_route(req: TranslateRequest) -> TranslateResponse:
+        start = time.perf_counter()
+        glossary = find_glossary(req.glossary_id)
+        out = plan_b(translate)(req.lines, req.context, glossary)
+        if len(out) != len(req.lines):
+            raise RuntimeError("backup model returned the wrong number of lines")  # -> 502
+        return TranslateResponse(translations=out, elapsed_ms=int((time.perf_counter() - start) * 1000))
+
+    @app.post("/warm", dependencies=[Depends(check_token)])
+    def warm_route() -> Health:
+        plan_b(warm)()  # spawns the GPU container and returns at once
+        return Health(ok=True)
 
     return app

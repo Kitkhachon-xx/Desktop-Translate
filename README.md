@@ -66,6 +66,18 @@ Right-click the tray icon to choose a region or quit.
 - The last 10 lines are always sent as context (across crops too), so names and tone stay consistent. Restart the app to start a fresh story.
 - Names and terms: add them to a glossary (see below) so they are always translated the same way.
 
+## When the free Gemini quota runs out (Plan B)
+
+The app switches on its own; nothing to configure.
+
+1. Every press asks Gemini first.
+2. If Gemini answers "quota used up" (HTTP 429), the app reads the text itself with **Windows OCR** (offline, English) and sends only the lines to the backup model, **typhoon-translate 1.5 (4B)**, which runs on a Modal T4 GPU.
+3. The tray shows "Gemini quota used up: using the backup model" once.
+4. The first backup translation after the GPU has been idle for 2 minutes takes about **1-2 minutes** (the model loads); after that about **2 s** per press.
+5. As soon as Gemini has quota again, the next press uses Gemini.
+
+The backup model spends Modal credit only while it runs (about $0.6/hour, off after 2 idle minutes). Windows OCR reads plain game fonts well; stylised manga lettering reads worse than with Gemini.
+
 ## Troubleshooting
 
 | Symptom | Fix |
@@ -77,14 +89,16 @@ Right-click the tray icon to choose a region or quit.
 | "Ctrl+Alt+T is already used by another app" | Another copy is running or another program owns the key. `run.cmd` closes old copies; otherwise close the other program. |
 | Nothing appears over the game | Switch the game to borderless/windowed. |
 | Some lines are missing or wrong | Drag a tighter frame around just the text; make sure the text is not covered by effects. |
-| First press after a long pause is slower | The small server container wakes up (a few seconds). |
+| First press after a long pause is slower | The small server container wakes up (a few seconds). In Plan B the backup GPU also has to load (1-2 minutes). |
+| "Windows OCR failed" in Plan B | Install the English language (Settings → Time & language → Language & region → Add a language → English) with its OCR feature. |
+| "the backup model failed" | The Plan B server part is not deployed or out of credit; redeploy (step 3) and check the Modal usage limit. |
 
 ## Limits and privacy
 
 - **Windows only** for now. The Chrome extension (manga) and the Android app are planned, not built.
 - **English → Thai only.** Quality depends on the Gemini model; stylised fonts and very small text read worse.
-- **Free-tier limits.** Requests per minute/day are capped by Google. Speed varies: about 2 s typically, sometimes 3 s or more.
-- **Privacy.** Each screenshot of the frame you select is sent to your Modal server and then to Google's Gemini API. On the free tier Google may use what you send to improve its models, so do not translate anything private. Only the region you select is captured, and only when you press the hotkey.
+- **Free-tier limits.** Requests per minute/day are capped by Google; when they run out the app uses Plan B (above). Speed varies: about 2 s typically, sometimes 3 s or more.
+- **Privacy.** Each screenshot of the frame you select is sent to your Modal server and then to Google's Gemini API (in Plan B only the recognised text goes to your own Modal GPU). On the free tier Google may use what you send to improve its models, so do not translate anything private. Only the region you select is captured, and only when you press the hotkey.
 - **Your own server.** The URL and token are private to you. Keep the token secret: anyone with both can spend your Gemini quota.
 
 ## Glossaries
@@ -115,6 +129,10 @@ Modal gateway (FastAPI, 1 CPU, bearer token; checks size, image, glossary)
         using the previous lines + glossary as context
   ▼
 Thai lines + boxes → client draws the overlay
+
+Plan B (Gemini answered 429):
+Client: Windows OCR → lines + boxes ──► POST /translate ──► TyphoonService (Modal T4, vLLM,
+                                                           typhoon-translate1.5-4b, fp16)
 ```
 
 No GPU: the gateway is a small CPU function (starts in seconds, fits Modal's free $30/month), and Gemini runs on Google's free tier. When the free tier runs out the server answers 429 and the PC app shows "quota used up".

@@ -1,5 +1,6 @@
 import io
 import json
+import time
 
 import httpx
 import pytest
@@ -71,7 +72,7 @@ def test_retranslating_same_frame_does_not_repeat_context():
 
 
 @pytest.mark.parametrize("status,needle", [
-    (401, "token"), (404, "glossary"), (413, "too large"), (422, "rejected"), (429, "quota"), (502, "502"),
+    (401, "token"), (404, "glossary"), (413, "too large"), (422, "rejected"), (502, "502"),  # 429 -> Plan B, see below
 ])
 def test_http_errors_map_to_readable_message(status, needle):
     t = Translator(fake(lambda req: httpx.Response(status, json={"detail": "x"})), "tok", "pgr")
@@ -88,3 +89,54 @@ def test_network_errors_map_to_readable_message(exc, needle):
         raise exc
     with pytest.raises(ApiError, match=needle):
         Translator(fake(handler), "tok", None).translate(b"a")
+
+
+def quota_server(seen):
+    def handler(req):
+        seen.append(req.url.path)
+        if req.url.path == "/screen":
+            return httpx.Response(429, json={"detail": "quota"})
+        if req.url.path == "/warm":
+            return httpx.Response(200, json={"ok": True})
+        lines = json.loads(req.content)["lines"]
+        return httpx.Response(200, json={"translations": [f"TH {l}" for l in lines], "elapsed_ms": 0})
+    return handler
+
+
+def ocr_line(text, y):
+    from dt_contract.models import Box, OcrLine
+    return OcrLine(box=Box(x=0, y=y, w=10, h=5), text=text, confidence=1.0)
+
+
+def test_quota_falls_back_to_local_ocr_and_backup_model():
+    seen, notes = [], []
+    t = Translator(fake(quota_server(seen)), "tok", "pgr", ocr=lambda png: [ocr_line("Hi.", 0), ocr_line("Bye.", 9)],
+                   notice=notes.append)
+    resp = t.translate(b"png")
+    assert [l.text for l in resp.lines] == ["Hi.", "Bye."] and resp.translations == ["TH Hi.", "TH Bye."]
+    time.sleep(0.2)  # /warm runs on a background thread
+    assert sorted(seen) == ["/screen", "/translate", "/warm"] and list(t.context) == ["Hi.", "Bye."]
+    t.translate(b"png")
+    assert len(notes) == 1  # the "starting backup model" notice is shown once, not on every press
+
+
+def test_quota_with_no_text_skips_backup_call():
+    seen = []
+    resp = Translator(fake(quota_server(seen)), "tok", None, ocr=lambda png: []).translate(b"png")
+    assert resp.lines == [] and resp.translations == [] and "/translate" not in seen
+
+
+def test_backup_errors_are_readable():
+    def handler(req):
+        return httpx.Response(429, json={}) if req.url.path == "/screen" else httpx.Response(503, json={})
+    t = Translator(fake(handler), "tok", None, ocr=lambda png: [ocr_line("Hi.", 0)])
+    with pytest.raises(ApiError, match="backup"):
+        t.translate(b"png")
+
+
+def test_ocr_failure_is_readable():
+    def broken(png):
+        raise RuntimeError("no English OCR")
+    t = Translator(fake(quota_server([])), "tok", None, ocr=broken)
+    with pytest.raises(ApiError, match="Windows OCR failed"):
+        t.translate(b"png")

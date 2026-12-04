@@ -52,3 +52,16 @@ def test_unknown_glossary_404():
     body = {"image_b64": png_b64()}
     assert client.post("/screen", json={**body, "glossary_id": "nope"}, headers=AUTH).status_code == 404
     assert client.post("/screen", json={**body, "glossary_id": "pgr"}, headers=AUTH).status_code == 200
+
+
+def test_translate_echo_and_warm():
+    r = client.post("/translate", json={"lines": ["Hi", "Bye"]}, headers=AUTH)
+    assert r.status_code == 200 and r.json()["translations"] == ["[TH] Hi", "[TH] Bye"]
+    assert client.post("/translate", json={"lines": ["Hi"]}).status_code == 401
+    assert client.post("/warm", headers=AUTH).json() == {"ok": True}
+
+
+def test_quota_mode_makes_screen_429(monkeypatch):
+    monkeypatch.setenv("DT_MOCK_QUOTA", "1")  # lets clients exercise their Plan B fallback
+    assert client.post("/screen", json={"image_b64": png_b64()}, headers=AUTH).status_code == 429
+    assert client.post("/translate", json={"lines": ["Hi"]}, headers=AUTH).status_code == 200

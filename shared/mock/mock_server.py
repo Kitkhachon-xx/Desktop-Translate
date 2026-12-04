@@ -14,6 +14,8 @@ from dt_contract.models import (
     OcrLine,
     ScreenRequest,
     ScreenResponse,
+    TranslateRequest,
+    TranslateResponse,
 )
 
 
@@ -50,8 +52,21 @@ def health() -> Health:
 
 @app.post("/screen", dependencies=auth)
 def screen(req: ScreenRequest) -> ScreenResponse:
+    if os.environ.get("DT_MOCK_QUOTA"):  # pretend Gemini's free quota is used up
+        raise HTTPException(429, "translation quota exceeded, try again shortly")
     check_glossary(req.glossary_id)
     lines = canned_lines(req.image_b64)
     return ScreenResponse(
         lines=lines, translations=[f"[TH] {l.text}" for l in lines], elapsed_ms=0
     )
+
+
+@app.post("/translate", dependencies=auth)
+def translate(req: TranslateRequest) -> TranslateResponse:
+    check_glossary(req.glossary_id)
+    return TranslateResponse(translations=[f"[TH] {t}" for t in req.lines], elapsed_ms=0)
+
+
+@app.post("/warm", dependencies=auth)
+def warm() -> Health:
+    return Health(ok=True)

@@ -12,6 +12,8 @@ from dt_contract.models import (
     Health,
     ScreenRequest,
     ScreenResponse,
+    TranslateRequest,
+    TranslateResponse,
 )
 
 OUT = Path(__file__).parent.parent / "openapi.json"
@@ -26,6 +28,14 @@ def screen(req: ScreenRequest) -> ScreenResponse: ...
 
 @app.get("/health")
 def health() -> Health: ...
+
+
+@app.post("/translate")  # Plan B: text only, translated by the backup model
+def translate(req: TranslateRequest) -> TranslateResponse: ...
+
+
+@app.post("/warm")  # starts the backup model without waiting for it
+def warm() -> Health: ...
 
 
 def build_openapi() -> str:
