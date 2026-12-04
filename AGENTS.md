@@ -13,7 +13,7 @@ Screen-translation tool, English → Thai: Modal-hosted FastAPI gateway that sen
 
 - **Test-first, always.** Write the failing test, watch it go red, implement, watch it go green. A task is deliverable only when every test in its folder passes locally (`uv run --python 3.11 pytest -q`).
 - **Contract is the source of truth.** Request/response shapes come from `shared/dt_contract/models.py`. When a model changes, regenerate `shared/openapi.json` (`uv run python -m dt_contract.export`) in the same commit.
-- **Deploys and live calls cost credit or quota.** Run `modal deploy`, `modal run`, any `@pytest.mark.modal` test or a live Gemini call only after the user approves in chat. Use fakes and the mock server (`shared/mock/`) everywhere else. The server stays a CPU-only Modal function; do not add GPU classes.
+- **Deploys and live calls cost credit or quota.** Run `modal deploy`, `modal run`, any `@pytest.mark.modal` test or a live Gemini call only after the user approves in chat. Use fakes and the mock server (`shared/mock/`) everywhere else. The gateway stays a CPU-only Modal function. The only GPU class is Plan B's `TyphoonService` (`gpu="T4"`, `max_containers=1`, `scaledown_window=120`); do not add others.
 - Secrets come from Modal Secrets `dt-auth` (`DT_API_TOKEN`) and `gemini` (`GEMINI_API_KEY`); keep them out of the repo.
 - A shortcut with a known limit gets a comment: `# shortcut: <limit>, <when to upgrade>`.
 - If the plan leaves a decision open that changes behaviour the user would notice (model swap, metric miss, contract change), stop and report it instead of choosing.
